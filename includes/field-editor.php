@@ -9,6 +9,37 @@ namespace TADL\Views;
 
 defined( 'ABSPATH' ) || exit;
 
+function button_style_controls( $hover = false ) {
+	?>
+	<div class="tadl-button-settings">
+		<?php
+		foreach ( button_color_options() as $key => list( $label, $default ) ) :
+			if ( str_starts_with( $key, 'button_hover_' ) !== $hover ) {
+				continue;
+			}
+			?>
+			<div class="tadl-button-color">
+				<label><?php echo esc_html( $label ); ?>
+					<input type="text" class="code" data-prop="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $default ); ?>" <?php echo '' !== $default ? 'required' : ''; ?> pattern="#[0-9A-Fa-f]{6}" maxlength="7" title="<?php esc_attr_e( 'Use a six-digit hex color, such as #ffffff.', 'wp-views' ); ?>">
+				</label>
+				<?php /* translators: %s: button color setting. */ ?>
+				<input type="color" data-swatch="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $default ? $default : '#32373c' ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Choose %s', 'wp-views' ), $label ) ); ?>">
+			</div>
+			<?php
+		endforeach;
+		foreach ( button_number_options() as $key => list( $label, $default, $min, $max ) ) :
+			if ( str_starts_with( $key, 'button_hover_' ) !== $hover ) {
+				continue;
+			}
+			?>
+			<label><?php echo esc_html( $label ); ?>
+				<input type="number" data-prop="<?php echo esc_attr( $key ); ?>" required value="<?php echo esc_attr( $default ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>">
+			</label>
+		<?php endforeach; ?>
+	</div>
+	<?php
+}
+
 function card_fields_editor( $settings, $catalogs ) {
 	$scope   = WP_SOURCE === $settings['source'] ? WP_SOURCE . ':' . $settings['post_type'] : $settings['source'];
 	$catalog = $catalogs[ $scope ] ?? array();
@@ -79,6 +110,12 @@ function card_fields_editor( $settings, $catalogs ) {
 							</label>
 							<a href="https://wordpress.org/documentation/article/customize-date-and-time-format/"><?php esc_html_e( 'WordPress date and time formats', 'wp-views' ); ?></a>
 						</div>
+						<label data-option="width"><span data-select-label><?php esc_html_e( 'Button width', 'wp-views' ); ?></span>
+							<select data-prop="button_width">
+								<option value="fit"><?php esc_html_e( 'Fit to text', 'wp-views' ); ?></option>
+								<option value="full"><?php esc_html_e( 'Full width', 'wp-views' ); ?></option>
+							</select>
+						</label>
 						<label data-option="alignment"><span data-select-label><?php esc_html_e( 'Button alignment', 'wp-views' ); ?></span>
 							<select data-prop="align">
 								<option value="start"><?php esc_html_e( 'Start', 'wp-views' ); ?></option>
@@ -86,6 +123,19 @@ function card_fields_editor( $settings, $catalogs ) {
 								<option value="end"><?php esc_html_e( 'End', 'wp-views' ); ?></option>
 							</select>
 						</label>
+						<label data-option="appearance"><span data-select-label><?php esc_html_e( 'Button appearance', 'wp-views' ); ?></span>
+							<select data-prop="button_style">
+								<option value="theme"><?php esc_html_e( 'Theme default', 'wp-views' ); ?></option>
+								<option value="custom"><?php esc_html_e( 'Custom', 'wp-views' ); ?></option>
+							</select>
+						</label>
+						<div data-option="buttonStyle">
+							<?php button_style_controls(); ?>
+							<details class="tadl-button-hover">
+								<summary><?php esc_html_e( 'Hover appearance', 'wp-views' ); ?></summary>
+								<?php button_style_controls( true ); ?>
+							</details>
+						</div>
 						<label data-option="caption"><span data-select-label><?php esc_html_e( 'Use for link text', 'wp-views' ); ?></span>
 							<select data-prop="link_text_field">
 								<option value="title"><?php esc_html_e( 'Item title', 'wp-views' ); ?></option>

@@ -10,9 +10,10 @@ Download the release ZIP from the [WP Views catalog page](https://wordpress.tool
 
 1. Open **Views → Add New View** and give the view a descriptive title.
 2. Under **Source**, choose **WordPress content** for posts, pages or a public content type added by another plugin. Choose the **Content type**. To narrow results, choose a **Taxonomy** and type in **Term slug** to find the term you want.
-3. Set the order and item count. Choose **List** or **Grid**. Under **Fields**, add the pieces you want each result to display. Use **Move up** and **Move down** to change their order, or **Remove** to leave one out.
-4. Choose **Preview changes** to check the current settings before saving. When you're ready for visitors to see the view, select **Publish**.
-5. Copy the shortcode from the **Shortcode** box or the **Views** list. On the destination page, add a **Shortcode** block, paste the entire shortcode, and publish or update the page. In the Classic Editor, paste it directly into the page content. A shortcode looks like `[tadl_view id="123"]`. Use the ID from your own view.
+3. Set the order and item count. Choose **List** or **Grid**. For a grid, choose **Grid columns** (1–6). **Items to show** sets the total, so 9 items in 3 columns fill 3 rows on desktop. A grid uses at most 2 columns on tablets and 1 on phones.
+4. Under **Fields**, add the pieces you want each result to display. Use **Move up** and **Move down** to change their order within each card, or **Remove** to leave a field out.
+5. Choose **Preview changes** to check the current settings before saving. When you're ready for visitors to see the view, select **Publish**.
+6. Copy the shortcode from the **Shortcode** box or the **Views** list. On the destination page, add a **Shortcode** block, paste the entire shortcode, and publish or update the page. In the Classic Editor, paste it directly into the page content. A shortcode looks like `[tadl_view id="123"]`. Use the ID from your own view.
 
 ## Build a news listing
 
@@ -26,7 +27,8 @@ Choose a date format on the date field and enter an optional label on any field,
 2. Under **Views → Add New View**, choose **WordPress content → Resources** and **Grid**. Choose **Hand-picked items** to arrange a curated set, or let the view list matching resources automatically.
 3. In **Fields**, keep **Featured image** and **Destination URL** in that order. Remove **Title** if you want just a logo and a button. Under **Image display**, choose **Original proportions**.
 4. On **Destination URL**, choose **Format → Button** and **Button alignment → Center**. With WP EResources 0.2.0 or later, select **Use for link text → Resource link text**. On each resource you can enter its own **Link text**, such as `Available in library only`. If you leave it blank, the view uses the resource title. Choose **Item title** to always use the resource name, or **Custom text** to give every button the same caption.
-5. Preview and publish. The logo opens the library’s resource page when the separate title is hidden. The button opens the destination stored on that resource. Editing the resource’s URL updates the button wherever the view is embedded.
+5. Set **Button width → Full width** for a button that spans the card. Under **Button appearance → Custom**, choose background and text colors. Set the font size, line height, padding, border width and corner radius in pixels. A border width of `0` removes the border, and a corner radius of `0` gives the button square corners. Open **Hover appearance** to choose a different background or opacity when a visitor points at the button.
+6. Preview and publish. The logo opens the library’s resource page when the separate title is hidden. The button opens the destination stored on that resource. Editing the resource’s URL updates the button wherever the view is embedded.
 
 You can add **Excerpt** between the image and button to include a short description. The resource entries hold the content, and the view controls how the links look. [WP EResources guide](https://github.com/tadl/wp-eresources/blob/main/USAGE.md)
 
@@ -40,6 +42,8 @@ You can add **Excerpt** between the image and button to include a short descript
 The view shows one card per event post. For a recurring series in Events Calendar Pro, the filter uses the start date on the event post. Later occurrences in the series do not qualify it separately.
 
 ## Build a hand-picked resource grid
+
+To arrange an existing WordPress view, first set **Items to show** to include the entries you want. Choose **Arrange current results** to load those entries into **Display order** using the current filters and sort. Select a title and use **Move up** or **Move down**, or use **Reverse order** to flip the whole list. Preview the sequence and select **Update** to save it. You can add further items by title as the collection grows.
 
 1. Choose **WordPress content → Pages**, then **Content selection → Hand-picked items**. Paste page IDs into **Selected IDs** in the order visitors should see them, or use **Find by title** and **Add to selection**. To change the sequence, select an item under **Display order** and use **Move up** or **Move down**.
 2. Leave **Selection limit** set to **All selected items** to show every eligible page in your selection of up to 250 items. To cap the grid, choose **Limit the number of items** and set **Items to show**. Both settings respect publication status and the view’s filters. A missing or unpublished page does not use up a slot.

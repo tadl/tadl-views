@@ -36,7 +36,35 @@ function card_link( $value, $row, $item, $title ) {
 	$url  = esc_url( $url, array( 'http', 'https' ) );
 	$text = esc_html( $text );
 	if ( 'button' === $row['format'] ) {
-		return '<div class="wp-block-button tadl-views__button-wrap tadl-views__button-wrap--' . esc_attr( $row['align'] ) . '"><a class="wp-block-button__link wp-element-button tadl-views__button" href="' . $url . '">' . $text . '</a></div>';
+		$placement = 'full' === $row['button_width'] ? 'full' : $row['align'];
+		$class     = 'wp-block-button__link wp-element-button tadl-views__button';
+		$style     = '';
+		if ( 'custom' === $row['button_style'] ) {
+			$class     .= ' tadl-views__button--custom';
+			$background = $row['button_background'];
+			$hover_css  = '';
+			if ( '' !== $row['button_hover_background'] || 100 !== $row['button_hover_opacity'] ) {
+				$class     .= ' tadl-views__button--hover';
+				$hover      = '' !== $row['button_hover_background'] ? $row['button_hover_background'] : $background;
+				$hover_css  = sprintf( ';--tadl-button-hover-color:%s;--tadl-button-hover-opacity:%d%%', $hover, $row['button_hover_opacity'] );
+				$background = 'var(--tadl-button-active-color,' . $background . ')';
+			}
+			// card_field_row() restricts style inputs to six-digit colors and bounded integers.
+			$css   = sprintf(
+				'background-color:%s;color:%s;border:%dpx solid %s;border-radius:%dpx;font-size:%dpx;line-height:%dpx;padding:%dpx %dpx',
+				$background,
+				$row['button_text_color'],
+				$row['button_border_width'],
+				$row['button_border_color'],
+				$row['button_radius'],
+				$row['button_font_size'],
+				$row['button_line_height'],
+				$row['button_padding_y'],
+				$row['button_padding_x']
+			);
+			$style = ' style="' . esc_attr( $css . $hover_css ) . '"';
+		}
+		return '<div class="wp-block-button tadl-views__button-wrap tadl-views__button-wrap--' . esc_attr( $placement ) . '"><a class="' . esc_attr( $class ) . '" href="' . $url . '"' . $style . '>' . $text . '</a></div>';
 	}
 	return '<a class="tadl-views__link" href="' . $url . '">' . $text . '</a>';
 }

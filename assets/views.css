@@ -74,3 +74,43 @@ ul.tadl-views {
 	padding: .55em 1.1em;
 	text-decoration: none;
 }
+
+.tadl-views .tadl-views__button-wrap--full,
+.tadl-views .tadl-views__button-wrap--full > .tadl-views__button {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	max-width: none;
+	text-align: center;
+}
+
+.tadl-views .tadl-views__button--custom {
+	box-sizing: border-box;
+	display: inline-block;
+	max-width: 100%;
+	background-image: none;
+	box-shadow: none;
+	font-family: inherit;
+	font-weight: inherit;
+	letter-spacing: normal;
+	text-align: center;
+	text-decoration: none;
+	text-transform: none;
+	white-space: normal;
+}
+
+.tadl-views .tadl-views__button--custom:hover {
+	text-decoration: underline;
+}
+
+.tadl-views .tadl-views__button--hover:hover {
+	--tadl-button-active-color: var(--tadl-button-hover-color);
+	opacity: var(--tadl-button-hover-opacity);
+	text-decoration: none;
+}
+
+.tadl-views .tadl-views__button--custom:focus-visible {
+	outline: 2px solid #1d2327;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px #fff;
+}

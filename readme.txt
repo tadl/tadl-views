@@ -3,7 +3,7 @@ Tags: content views, custom post types, events, RSS, JSON
 Requires at least: 6.4
 Requires PHP: 8.1
 Tested up to: 7.1.5
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,11 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 3. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
 
 == Changelog ==
+
+= 0.4.0 =
+* Set a grid to one through six columns. Items to show sets the total number of cards.
+* Style native buttons with custom colors, type, borders, spacing and optional full width.
+* Load the current WordPress results into a hand-picked list, move individual entries or reverse the order.
 
 = 0.3.0 =
 * Add, remove and reorder fields on each card. Choose images, titles, excerpts, dates, authors, taxonomies, public custom fields and links.

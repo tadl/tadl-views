@@ -71,10 +71,14 @@
 		const format = field(row, 'format').value;
 		const linked = kind === 'link' || ['link', 'button'].includes(format);
 		const caption = field(row, 'link_text_field').value;
+		const button = format === 'button';
 		showOption(row, 'format', ['meta', 'link', 'date'].includes(kind));
 		showOption(row, 'date', format === 'custom');
 		showOption(row, 'caption', linked);
-		showOption(row, 'alignment', format === 'button');
+		showOption(row, 'width', button);
+		showOption(row, 'alignment', button && field(row, 'button_width').value !== 'full');
+		showOption(row, 'appearance', button);
+		showOption(row, 'buttonStyle', button && field(row, 'button_style').value === 'custom');
 		showOption(row, 'link', linked && caption !== 'title');
 		const label = row.querySelector('[data-link-label]');
 		label.textContent = caption ? label.dataset.fallback : label.dataset.text;
@@ -123,6 +127,20 @@
 		}
 		field(row, 'key').value = key;
 		field(row, 'align').value = values.align || 'start';
+		field(row, 'button_width').value = values.button_width || 'fit';
+		field(row, 'button_style').value = values.button_style || 'theme';
+		for (const control of row.querySelectorAll('[data-option="buttonStyle"] [data-prop]')) {
+			control.value = values[control.dataset.prop] ?? control.defaultValue;
+		}
+		for (const swatch of row.querySelectorAll('[data-swatch]')) {
+			const hex = field(row, swatch.dataset.swatch);
+			swatch.value = hex.value || swatch.defaultValue;
+			swatch.addEventListener('input', () => { hex.value = swatch.value; });
+			hex.addEventListener('input', () => {
+				if (/^#[0-9a-f]{6}$/i.test(hex.value)) swatch.value = hex.value;
+			});
+		}
+		row.querySelector('.tadl-button-hover').open = Boolean(values.button_hover_background) || Number(values.button_hover_opacity ?? 100) !== 100;
 		field(row, 'label').value = values.label || '';
 		field(row, 'link_text').value = values.link_text || '';
 		field(row, 'date_time_format').value = values.date_time_format ?? 'l, M jS, g:ia';
@@ -137,6 +155,8 @@
 		});
 		formats.addEventListener('change', () => refreshOptions(row, kind));
 		caption.addEventListener('change', () => refreshOptions(row, kind));
+		field(row, 'button_width').addEventListener('change', () => refreshOptions(row, kind));
+		field(row, 'button_style').addEventListener('change', () => refreshOptions(row, kind));
 		return row;
 	}
 
@@ -196,6 +216,14 @@
 		const position = Array.from(list.children).indexOf(row) + 1;
 		status.textContent = status.dataset.moved.replace('%2$d', String(position)).replace('%1$s', () => name);
 	});
+	list.addEventListener('invalid', event => {
+		const row = event.target.closest('li');
+		if (!row) return;
+		const toggle = action(row, 'toggle');
+		if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+		const detail = event.target.closest('details');
+		if (detail) detail.open = true;
+	}, true);
 	source.addEventListener('change', changeScope);
 	postType.addEventListener('change', changeScope);
 	replaceRows(readRows());

@@ -139,6 +139,47 @@ function card_field_catalog( $source, $post_type ) {
 	return $catalog;
 }
 
+function button_color_options() {
+	return array(
+		'button_background'       => array( __( 'Background color', 'wp-views' ), '#32373c' ),
+		'button_text_color'       => array( __( 'Text color', 'wp-views' ), '#ffffff' ),
+		'button_border_color'     => array( __( 'Border color', 'wp-views' ), '#32373c' ),
+		'button_hover_background' => array( __( 'Hover background color', 'wp-views' ), '' ),
+	);
+}
+
+/** Numeric controls share their defaults and bounds with the form and validator. */
+function button_number_options() {
+	return array(
+		'button_font_size'     => array( __( 'Font size (px)', 'wp-views' ), 16, 8, 96 ),
+		'button_line_height'   => array( __( 'Line height (px)', 'wp-views' ), 24, 8, 160 ),
+		'button_padding_y'     => array( __( 'Vertical padding (px)', 'wp-views' ), 6, 0, 96 ),
+		'button_padding_x'     => array( __( 'Horizontal padding (px)', 'wp-views' ), 16, 0, 96 ),
+		'button_border_width'  => array( __( 'Border width (px)', 'wp-views' ), 0, 0, 12 ),
+		'button_radius'        => array( __( 'Corner radius (px)', 'wp-views' ), 4, 0, 500 ),
+		'button_hover_opacity' => array( __( 'Hover opacity (%)', 'wp-views' ), 100, 0, 100 ),
+	);
+}
+
+function button_settings( $row ) {
+	$clean = array(
+		'align'        => in_array( $row['align'] ?? '', array( 'center', 'end' ), true ) ? $row['align'] : 'start',
+		'button_width' => 'full' === ( $row['button_width'] ?? '' ) ? 'full' : 'fit',
+		'button_style' => 'custom' === ( $row['button_style'] ?? '' ) ? 'custom' : 'theme',
+	);
+	if ( 'custom' === $clean['button_style'] ) {
+		foreach ( button_color_options() as $key => list( , $default ) ) {
+			$value         = $row[ $key ] ?? '';
+			$clean[ $key ] = is_string( $value ) && preg_match( '/^#[a-f0-9]{6}$/iD', $value ) ? strtolower( $value ) : $default;
+		}
+		foreach ( button_number_options() as $key => list( , $default, $min, $max ) ) {
+			$value         = filter_var( $row[ $key ] ?? '', FILTER_VALIDATE_INT );
+			$clean[ $key ] = false !== $value && $value >= $min && $value <= $max ? $value : $default;
+		}
+	}
+	return $clean;
+}
+
 function card_field_row( $key, $row = array() ) {
 	$clean = array( 'key' => $key );
 	foreach ( array( 'label', 'link_text', 'date_time_format', 'date_only_format' ) as $option ) {
@@ -148,7 +189,7 @@ function card_field_row( $key, $row = array() ) {
 	$formats         = array( 'auto', 'text', 'date', 'datetime', 'weekday', 'custom', 'link', 'button', 'shortcode' );
 	$clean['format'] = in_array( $row['format'] ?? '', $formats, true ) ? $row['format'] : 'auto';
 	if ( 'button' === $clean['format'] ) {
-		$clean['align'] = in_array( $row['align'] ?? '', array( 'center', 'end' ), true ) ? $row['align'] : 'start';
+		$clean += button_settings( $row );
 	}
 	return $clean;
 }

@@ -142,6 +142,39 @@ try {
 	$xpath  = new \DOMXPath( $dom );
 	$button = $xpath->query( '//a[contains(@class,"tadl-views__button")]' )->item( 0 );
 	check( $button && $button->getAttribute( 'href' ) === $provider && $xpath->evaluate( 'normalize-space(.)', $button ) === $title, 'A native button should link to its provider using the item title.' );
+	check( ! $button->hasAttribute( 'style' ), 'Existing buttons should use the theme appearance.' );
+
+	$settings['fields'][3]['button_width'] = 'full';
+	update_post_meta( $view_id, META_KEY, $settings );
+	check( str_contains( do_shortcode( $shortcode ), 'tadl-views__button-wrap--full' ), 'Theme buttons can span a card.' );
+	$settings['fields'][3] += array(
+		'button_style'        => 'custom',
+		'button_background'   => '#123ABC',
+		'button_text_color'   => '#ffffff',
+		'button_border_color' => '#102030',
+		'button_border_width' => '1',
+		'button_radius'       => '0',
+		'button_font_size'    => '18',
+		'button_line_height'  => '32',
+		'button_padding_y'    => '0',
+		'button_padding_x'    => '12',
+	);
+	update_post_meta( $view_id, META_KEY, $settings );
+	$html = do_shortcode( $shortcode );
+	foreach ( array( 'tadl-views__button-wrap--full', 'background-color:#123abc', 'color:#ffffff', 'border:1px solid #102030', 'border-radius:0px', 'font-size:18px', 'line-height:32px', 'padding:0px 12px' ) as $style ) {
+		check( str_contains( $html, $style ), 'Missing configured button style: ' . $style );
+	}
+	$settings['fields'][3]['button_hover_background'] = '#123456';
+	$settings['fields'][3]['button_hover_opacity']    = '70';
+	update_post_meta( $view_id, META_KEY, $settings );
+	$html = do_shortcode( $shortcode );
+	check( str_contains( $html, 'tadl-views__button--hover' ) && str_contains( $html, '--tadl-button-hover-color:#123456;--tadl-button-hover-opacity:70%' ), 'Custom hover values should survive saving and rendering.' );
+	$settings['fields'][3]['button_background'] = '#ffffff;background-image:url(https://example.org/unwanted)';
+	$settings['fields'][3]['button_radius']     = '-7';
+	$settings['fields'][3]['button_padding_x']  = '1.4e2';
+	update_post_meta( $view_id, META_KEY, $settings );
+	$html = do_shortcode( $shortcode );
+	check( ! str_contains( $html, 'unwanted' ) && str_contains( $html, 'border-radius:4px' ) && str_contains( $html, 'padding:0px 16px' ), 'Allow only supported colors and numeric ranges in styles.' );
 
 	$settings['fields'][3]['link_text_field'] = 'meta:_edit_lock';
 	update_post_meta( $view_id, META_KEY, $settings );

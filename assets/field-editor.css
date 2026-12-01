@@ -67,3 +67,35 @@
 	margin-top: .15rem;
 	width: min(100%, 25rem);
 }
+
+.tadl-button-settings:not([hidden]) {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+	gap: .25rem .75rem;
+	max-width: 38rem;
+}
+
+.tadl-button-color {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 2.5rem;
+	align-items: end;
+	gap: .25rem;
+}
+
+.tadl-button-color input[type="color"] {
+	box-sizing: border-box;
+	height: 2rem;
+	margin-bottom: .6rem;
+}
+
+.tadl-button-hover {
+	margin-block: .5rem .75rem;
+}
+
+.tadl-button-hover > summary {
+	cursor: pointer;
+}
+
+.tadl-button-hover[open] > summary {
+	margin-bottom: .5rem;
+}
