@@ -5,7 +5,7 @@
 - **Build provider buttons.** Turn the resource’s destination URL or another public web link into a button. Use the theme’s appearance or set the button’s colors, border, type and spacing. Center the button beneath a logo or stretch it across the card.
 - **List WordPress content.** Choose posts, pages or another public content type. Combine a taxonomy term with a public custom-field condition and sort the results.
 - **Format event dates.** Set the date and time format independently for each date field and give all-day events their own date format.
-- **Curate resource cards.** Start with the view’s current results or pick individual entries by title. Move entries into reading order and show linked artwork at its original proportions.
+- **Curate resource cards.** Start with the view’s current results or pick individual entries by title. Move entries into reading order and keep artwork at its original proportions. Choose whether the logo opens the provider, opens the library’s resource page, or displays without a link.
 - **Bring in outside content.** Administrators can publish RSS, Atom and JSON sources. Map extra values in a JSON response or explicitly registered database source to make them available in the same field picker.
 - **Control the presentation.** Choose a list or a responsive grid with one to six columns. Set an item limit to control how many cards fill the rows, then preview the result in the editor.
 

@@ -12,6 +12,7 @@ use function TADL\Views\defaults;
 use function TADL\Views\display_fields;
 use function TADL\Views\field_button;
 use function TADL\Views\render_items;
+use function TADL\Views\render_settings;
 use const TADL\Views\PAGE_BUTTON;
 
 if ( 'cli' !== PHP_SAPI || empty( $argv[1] ) ) {
@@ -23,6 +24,19 @@ function check( $condition, $message ) {
 	if ( ! $condition ) {
 		throw new \RuntimeException( $message );
 	}
+}
+
+/** Return the anchor destination, or null if the rendered card image is unlinked. */
+function image_destination( $settings ) {
+	$html = render_settings( 0, $settings );
+	check( is_string( $html ), 'Expected a rendered view.' );
+	$document = new \DOMDocument();
+	$document->loadHTML( $html );
+	$images = $document->getElementsByTagName( 'img' );
+	check( 1 === $images->length, 'Expected one card image.' );
+	$xpath = new \DOMXPath( $document );
+	$link  = $xpath->query( '//a[img]' )->item( 0 );
+	return $link ? $link->getAttribute( 'href' ) : null;
 }
 
 // Use the installed Shortcodes Ultimate renderer when available.
@@ -79,6 +93,18 @@ try {
 	check( ! str_contains( $html, 'class="tadl-views__title"' ) && ! str_contains( $html, 'Button: ' ), 'Hide title and field label.' );
 	check( str_contains( $html, 'alt="Card image fixture"' ) && str_contains( $html, 'tadl-views__image--original' ), 'Label the linked image and preserve its aspect ratio.' );
 	check( str_contains( $html, esc_url( $item['url'] ) ) && str_contains( $html, 'href="https://example.org/directory"' ), 'Image and button links use different destinations.' );
+	$page_view = defaults(
+		array(
+			'post_type'     => 'page',
+			'selection'     => 'picked',
+			'selected_ids'  => (string) $id,
+			'content_image' => true,
+			'fields'        => array( array( 'key' => 'image' ) ),
+		)
+	);
+	check( get_permalink( $id ) === image_destination( $page_view ), 'A page image without a separate title should link to its page.' );
+	$page_view['fields'][] = array( 'key' => 'title' );
+	check( null === image_destination( $page_view ), 'An ordinary page with a visible title should keep its logo unlinked by default.' );
 	$grid = array_merge( $options, array( 'layout' => 'grid' ) );
 	unset( $grid['grid_columns'] );
 	check( str_contains( render_items( array( $item ), $grid ), '--tadl-views-columns:3"' ), 'Existing grids should still have three columns.' );
@@ -91,5 +117,79 @@ try {
 	check( ! str_contains( $html, '--tadl-views-columns' ), 'List layout should not apply grid column settings.' );
 } finally {
 	wp_delete_post( $id, true );
+}
+
+// Exercise the public resource field contract even when WP EResources is not installed.
+if ( ! post_type_exists( 'resource' ) ) {
+	register_post_type( 'resource', array( 'public' => true ) );
+}
+$meta = array(
+	'type'         => 'string',
+	'single'       => true,
+	'show_in_rest' => true,
+);
+if ( ! registered_meta_key_exists( 'post', 'resource_url', 'resource' ) ) {
+	register_post_meta( 'resource', 'resource_url', $meta );
+}
+$other_key = 'test_' . bin2hex( random_bytes( 4 ) ) . '_url';
+register_post_meta( 'resource', $other_key, $meta );
+$url      = 'https://example.org/atlas?source=library&lang=en';
+$resource = wp_insert_post(
+	array(
+		'post_type'    => 'resource',
+		'post_status'  => 'publish',
+		'post_title'   => 'Sample atlas',
+		'post_content' => '<img src="/atlas.png" alt="Atlas">',
+		'meta_input'   => array(
+			'resource_url' => $url,
+			$other_key     => 'https://example.org/alternate',
+			'_private_url' => 'https://example.org/private',
+		),
+	),
+	true
+);
+check( $resource && ! is_wp_error( $resource ), 'Could not create the resource fixture.' );
+try {
+	$view = defaults(
+		array(
+			'post_type'     => 'resource',
+			'selection'     => 'picked',
+			'selected_ids'  => (string) $resource,
+			'content_image' => true,
+			'fields'        => array( array( 'key' => 'image' ) ),
+		)
+	);
+	check( image_destination( $view ) === $url, 'Resource logos in existing views should open the provider.' );
+	$view['fields'][] = array( 'key' => 'title' );
+	check( image_destination( $view ) === $url, 'A visible title should not suppress the provider link.' );
+	$new_url = 'https://example.org/new-provider';
+	update_post_meta( $resource, 'resource_url', $new_url );
+	check( image_destination( $view ) === $new_url, 'Editing the resource URL should update the logo.' );
+	delete_post_meta( $resource, 'resource_url' );
+	check( null === image_destination( $view ), 'A missing provider URL should leave the logo unlinked.' );
+	$image_only           = $view;
+	$image_only['fields'] = array( array( 'key' => 'image' ) );
+	check( str_contains( render_settings( 0, $image_only ), 'alt="Sample atlas"' ), 'A logo without a title field or link should still identify its resource.' );
+
+	$view['fields'][0]['image_link'] = 'item';
+	check( get_permalink( $resource ) === image_destination( $view ), 'The explicit item link should work alongside a title.' );
+	$view['fields'][0]['image_link'] = 'auto';
+	check( null === image_destination( $view ), 'Automatic item linking should respect the visible title.' );
+	array_pop( $view['fields'] );
+	check( get_permalink( $resource ) === image_destination( $view ), 'Automatic item linking should use the permalink when the title is hidden.' );
+	$view['fields'][0]['image_link'] = 'none';
+	update_post_meta( $resource, 'resource_url', $url );
+	check( null === image_destination( $view ), 'An explicitly unlinked logo should stay unlinked.' );
+	$view['fields'][0]['image_link'] = 'meta:' . $other_key;
+	check( 'https://example.org/alternate' === image_destination( $view ), 'The view should use its selected public URL field.' );
+	update_post_meta( $resource, $other_key, '/relative-url' );
+	check( null === image_destination( $view ), 'Malformed destinations should leave the logo unlinked.' );
+	update_post_meta( $resource, $other_key, 'https://example.org/withdrawn' );
+	unregister_post_meta( 'resource', $other_key );
+	check( null === image_destination( $view ), 'A removed public field should leave the logo unlinked.' );
+	$view['fields'][0]['image_link'] = 'meta:_private_url';
+	check( null === image_destination( $view ), 'Protected fields must never supply image destinations.' );
+} finally {
+	wp_delete_post( $resource, true );
 }
 echo "Resource cards, shortcode buttons, image fallback and link destinations passed.\n";

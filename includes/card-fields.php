@@ -97,6 +97,9 @@ function card_field_catalog( $source, $post_type ) {
 				'kind'  => 'meta',
 			);
 		}
+		if ( isset( $catalog['image'] ) ) {
+			$catalog['image'] += image_link_options( $catalog );
+		}
 		return $catalog;
 	}
 
@@ -136,7 +139,32 @@ function card_field_catalog( $source, $post_type ) {
 			'kind'  => 'button',
 		);
 	}
+	$catalog['image'] += image_link_options( $catalog, $post_type );
 	return $catalog;
+}
+
+function image_link_options( $catalog, $post_type = '' ) {
+	$targets = array( 'none' => __( 'No link', 'wp-views' ) );
+	$default = 'none';
+	if ( isset( $catalog['link'] ) ) {
+		$targets['auto'] = __( 'Item link when title is hidden', 'wp-views' );
+		$targets['item'] = '' === $post_type ? __( 'Item link', 'wp-views' ) : __( 'Item page', 'wp-views' );
+		$default         = 'auto';
+	}
+	foreach ( $catalog as $key => $field ) {
+		// Custom source mappings have no declared type. Validate their URL on each item.
+		if ( ! empty( $field['default_link'] ) || str_starts_with( $key, 'source:' ) ) {
+			$targets[ $key ] = $field['label'];
+		}
+	}
+	if ( 'resource' === $post_type && isset( $targets['meta:resource_url'] ) ) {
+		$targets['item'] = __( 'Resource page', 'wp-views' );
+		$default         = 'meta:resource_url';
+	}
+	return array(
+		'link_targets'   => $targets,
+		'default_target' => $default,
+	);
 }
 
 function button_color_options() {
@@ -201,7 +229,11 @@ function sanitize_view_fields( $rows, $catalog ) {
 		$key = $row['key'] ?? null;
 		if ( is_string( $key ) && isset( $catalog[ $key ] ) && ! isset( $clean[ $key ] ) ) {
 			$clean[ $key ] = card_field_row( $key, $row );
-			$caption       = $row['link_text_field'] ?? '';
+			if ( 'image' === $key ) {
+				$target                      = $row['image_link'] ?? $catalog['image']['default_target'];
+				$clean[ $key ]['image_link'] = is_string( $target ) && isset( $catalog['image']['link_targets'][ $target ] ) ? $target : 'none';
+			}
+			$caption = $row['link_text_field'] ?? '';
 			if ( is_string( $caption ) && isset( $catalog[ $caption ] ) && in_array( $catalog[ $caption ]['kind'], array( 'title', 'meta' ), true ) ) {
 				$clean[ $key ]['link_text_field'] = $caption;
 			}
@@ -219,7 +251,7 @@ function view_fields( $settings ) {
 
 	$rows = array();
 	if ( $settings['show_image'] ) {
-		$rows[] = card_field_row( 'image' );
+		$rows[] = card_field_row( 'image' ) + array( 'image_link' => $catalog['image']['default_target'] ?? 'none' );
 	}
 	if ( $settings['show_title'] ) {
 		$rows[] = card_field_row( 'title' );

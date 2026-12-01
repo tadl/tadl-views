@@ -83,6 +83,20 @@ function card_terms( $post, $taxonomy ) {
 	return implode( ', ', $links );
 }
 
+/** Resolve the selected image target independently of the title and button fields. */
+function card_image_link( $item, $target, $show_title ) {
+	switch ( $target ) {
+		case 'auto':
+			return $show_title ? '' : $item['url'];
+		case 'item':
+			return $item['url'];
+		case 'none':
+			return '';
+		default:
+			return item_url( card_scalar( $item, $target ) );
+	}
+}
+
 /** Each branch returns escaped text or markup appropriate to its field. */
 function card_field_html( $item, $row, $settings, $title, $show_title ) {
 	$key  = $row['key'];
@@ -97,9 +111,10 @@ function card_field_html( $item, $row, $settings, $title, $show_title ) {
 			if ( '' === $image ) {
 				return '';
 			}
-			$link   = ! $show_title ? esc_url( $item['url'], array( 'http', 'https' ) ) : '';
+			$link   = esc_url( card_image_link( $item, $row['image_link'], $show_title ), array( 'http', 'https' ) );
 			$class  = 'original' === $settings['image_format'] ? ' tadl-views__image--original' : '';
-			$markup = '<img class="tadl-views__image' . $class . '" src="' . $image . '" alt="' . esc_attr( '' !== $link ? $title : '' ) . '" loading="lazy" decoding="async" />';
+			$alt    = '' !== $link || ! $show_title ? $title : '';
+			$markup = '<img class="tadl-views__image' . $class . '" src="' . $image . '" alt="' . esc_attr( $alt ) . '" loading="lazy" decoding="async" />';
 			return '' === $link ? $markup : '<a href="' . $link . '">' . $markup . '</a>';
 		case 'excerpt':
 			$excerpt = wp_trim_words( wp_strip_all_tags( $item['excerpt'] ?? '' ), 36, '…' );

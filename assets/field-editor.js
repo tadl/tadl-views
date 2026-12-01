@@ -72,6 +72,7 @@
 		const linked = kind === 'link' || ['link', 'button'].includes(format);
 		const caption = field(row, 'link_text_field').value;
 		const button = format === 'button';
+		showOption(row, 'imageLink', kind === 'image');
 		showOption(row, 'format', ['meta', 'link', 'date'].includes(kind));
 		showOption(row, 'date', format === 'custom');
 		showOption(row, 'caption', linked);
@@ -108,6 +109,13 @@
 			button.setAttribute('aria-labelledby', button.id + ' ' + name.id);
 		}
 		const kind = definition.kind;
+		if (kind === 'image') {
+			const imageLink = field(row, 'image_link');
+			for (const [target, label] of Object.entries(definition.link_targets)) {
+				imageLink.add(new Option(label, target));
+			}
+			imageLink.value = Object.hasOwn(definition.link_targets, values.image_link) ? values.image_link : definition.default_target;
+		}
 		const formats = field(row, 'format');
 		let allowed = ['auto'];
 		if (kind === 'date') allowed = ['auto', ...dateFormats];
@@ -169,9 +177,12 @@
 		const next = scopeKey();
 		if (scope === next) return;
 		const current = readRows();
+		const previousImageDefault = catalog().image?.default_target;
 		drafts.set(scope, current);
 		scope = next;
-		const rows = drafts.get(next) || current.filter(row => Object.hasOwn(catalog(), row.key));
+		const rows = drafts.get(next) || current.filter(row => Object.hasOwn(catalog(), row.key)).map(row =>
+			row.key === 'image' && row.image_link === previousImageDefault ? {...row, image_link: catalog().image.default_target} : row
+		);
 		replaceRows(rows);
 		status.textContent = status.dataset.scope;
 	}
