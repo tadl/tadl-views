@@ -197,7 +197,7 @@ function settings_box( $view ) {
 		?>
 		<tr data-group="itemLimit">
 			<th scope="row"><label for="tadl-view-limit"><?php esc_html_e( 'Items to show', 'wp-views' ); ?></label></th>
-			<td><input type="number" class="small-text" min="1" max="250" required id="tadl-view-limit" name="tadl_view_settings[limit]" value="<?php echo esc_attr( $settings['limit'] > 0 ? $settings['limit'] : 6 ); ?>"></td>
+			<td><input type="number" class="small-text" min="1" max="<?php echo $picked ? '250' : '50'; ?>" required id="tadl-view-limit" name="tadl_view_settings[limit]" value="<?php echo esc_attr( $settings['limit'] > 0 ? $settings['limit'] : 6 ); ?>"></td>
 		</tr>
 		<?php
 		select_field(
