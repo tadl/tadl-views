@@ -13,6 +13,7 @@ function register_editor( $assets, $version ) {
 	add_action( 'add_meta_boxes_' . POST_TYPE, __NAMESPACE__ . '\\add_editor_boxes' );
 	add_action( 'save_post_' . POST_TYPE, __NAMESPACE__ . '\\save_settings' );
 	add_action( 'wp_ajax_tadl_views_terms', __NAMESPACE__ . '\\suggest_terms' );
+	add_action( 'wp_ajax_tadl_views_selection', __NAMESPACE__ . '\\search_selection' );
 	add_action( 'wp_ajax_tadl_views_preview', __NAMESPACE__ . '\\preview_changes' );
 	add_filter(
 		'manage_' . POST_TYPE . '_posts_columns',
@@ -37,7 +38,13 @@ function register_editor( $assets, $version ) {
 			$screen = get_current_screen();
 			if ( $screen && POST_TYPE === $screen->post_type && 'post' === $screen->base ) {
 				wp_enqueue_style( 'tadl-views', $assets . 'views.css', array(), $version );
+				if ( shortcode_exists( 'su_button' ) && function_exists( 'su_query_asset' ) ) {
+					// A new view can preview a button over AJAX after the editor has loaded.
+					su_query_asset( 'css', 'su-shortcodes' );
+					su_query_asset( 'css', 'su-icons' );
+				}
 				wp_enqueue_script( 'tadl-views-editor', $assets . 'editor.js', array(), $version, true );
+				wp_enqueue_script( 'tadl-views-selection', $assets . 'selection.js', array( 'tadl-views-editor' ), $version, true );
 			}
 		}
 	);
@@ -103,21 +110,24 @@ function select_field( $key, $label, $options, $selected, $group = '' ) {
 
 function settings_box( $view ) {
 	$saved    = get_post_meta( $view->ID, META_KEY, true );
-	$settings = is_array( $saved ) ? array_merge( defaults(), $saved ) : defaults();
+	$settings = defaults( is_array( $saved ) ? $saved : array() );
 	$types    = content_types();
 	if ( WP_SOURCE !== $settings['source'] && ! isset( $types[ $settings['post_type'] ] ) ) {
 		$settings['post_type'] = 'post';
 	}
 	$choices = array();
 	foreach ( $types as $key => $type ) {
+		$fields          = public_fields( $key );
 		$choices[ $key ] = array(
-			'taxonomies' => wp_list_pluck( taxonomies( $key ), 'label' ),
-			'fields'     => public_fields( $key ),
+			'taxonomies'     => wp_list_pluck( taxonomies( $key ), 'label' ),
+			'fields'         => $fields,
+			'display_fields' => display_fields( $key, $fields ),
 		);
 	}
 	$current = $choices[ $settings['post_type'] ] ?? array(
-		'taxonomies' => array(),
-		'fields'     => array(),
+		'taxonomies'     => array(),
+		'fields'         => array(),
+		'display_fields' => array(),
 	);
 	$sorts   = array(
 		'date'        => __( 'Date', 'wp-views' ),
@@ -126,21 +136,13 @@ function settings_box( $view ) {
 		'meta_number' => __( 'Field as number', 'wp-views' ),
 	);
 	wp_nonce_field( 'tadl_views_save', 'tadl_views_nonce' );
-	if ( isset( $choices['tribe_events']['taxonomies']['tribe_events_cat'] ) ) {
-		$featured = get_term_by( 'slug', 'featured', 'tribe_events_cat' );
-		if ( ! $featured ) {
-			$featured = get_term_by( 'name', 'Featured', 'tribe_events_cat' );
-		}
-		?>
-		<button type="button" class="button" id="tadl-view-featured" data-term="<?php echo esc_attr( $featured ? $featured->slug : 'featured' ); ?>"><?php esc_html_e( 'Use Featured Events settings', 'wp-views' ); ?></button>
-		<?php
-	}
 	?>
 	<table class="form-table" id="tadl-view-options" data-choices="<?php echo esc_attr( wp_json_encode( $choices ) ); ?>" data-term-nonce="<?php echo esc_attr( wp_create_nonce( 'tadl_views_terms' ) ); ?>">
 		<tbody>
 		<?php
 		select_field( 'source', __( 'Source', 'wp-views' ), array( WP_SOURCE => __( 'WordPress content', 'wp-views' ) ) + external_sources(), $settings['source'] );
 		select_field( 'post_type', __( 'Content type', 'wp-views' ), wp_list_pluck( $types, 'label' ), $settings['post_type'], 'native' );
+		selection_fields( $settings );
 		select_field( 'taxonomy', __( 'Taxonomy', 'wp-views' ), array( '' => __( 'All terms', 'wp-views' ) ) + $current['taxonomies'], $settings['taxonomy'], 'native' );
 		?>
 		<tr data-group="term">
@@ -169,7 +171,7 @@ function settings_box( $view ) {
 			<td><input type="text" id="tadl-view-meta_value" name="tadl_view_settings[meta_value]" value="<?php echo esc_attr( $settings['meta_value'] ); ?>"></td>
 		</tr>
 		<?php
-		select_field( 'orderby', __( 'Order by', 'wp-views' ), $sorts, $settings['orderby'] );
+		select_field( 'orderby', __( 'Order by', 'wp-views' ), $sorts, $settings['orderby'], 'automaticOrder' );
 		select_field( 'sort_meta_key', __( 'Sort field', 'wp-views' ), array( '' => __( 'Choose a field', 'wp-views' ) ) + $current['fields'], $settings['sort_meta_key'], 'sort' );
 		select_field(
 			'order',
@@ -178,12 +180,24 @@ function settings_box( $view ) {
 				'ASC'  => __( 'Ascending', 'wp-views' ),
 				'DESC' => __( 'Descending', 'wp-views' ),
 			),
-			$settings['order']
+			$settings['order'],
+			'automaticOrder'
+		);
+		$picked = 'picked' === $settings['selection'];
+		select_field(
+			'picked_limit_mode',
+			__( 'Selection limit', 'wp-views' ),
+			array(
+				'all'   => __( 'All selected items', 'wp-views' ),
+				'limit' => __( 'Limit the number of items', 'wp-views' ),
+			),
+			$picked && $settings['limit'] > 0 ? 'limit' : 'all',
+			'picked'
 		);
 		?>
-		<tr>
+		<tr data-group="itemLimit">
 			<th scope="row"><label for="tadl-view-limit"><?php esc_html_e( 'Items to show', 'wp-views' ); ?></label></th>
-			<td><input type="number" class="small-text" min="1" max="50" required id="tadl-view-limit" name="tadl_view_settings[limit]" value="<?php echo esc_attr( $settings['limit'] ); ?>"></td>
+			<td><input type="number" class="small-text" min="1" max="250" required id="tadl-view-limit" name="tadl_view_settings[limit]" value="<?php echo esc_attr( $settings['limit'] > 0 ? $settings['limit'] : 6 ); ?>"></td>
 		</tr>
 		<?php
 		select_field(
@@ -195,14 +209,64 @@ function settings_box( $view ) {
 			),
 			$settings['layout']
 		);
-		select_field( 'display_meta_key', __( 'Display field', 'wp-views' ), array( '' => __( 'None', 'wp-views' ) ) + $current['fields'], $settings['display_meta_key'], 'native' );
+		select_field( 'display_meta_key', __( 'Display field', 'wp-views' ), array( '' => __( 'None', 'wp-views' ) ) + $current['display_fields'], $settings['display_meta_key'], 'native' );
 		?>
+		<tr data-group="display">
+			<th scope="row"><?php esc_html_e( 'Field label', 'wp-views' ); ?></th>
+			<td><input type="hidden" name="tadl_view_settings[show_field_label]" value="0">
+				<label for="tadl-view-show_field_label"><input type="checkbox" id="tadl-view-show_field_label" name="tadl_view_settings[show_field_label]" value="1" <?php checked( $settings['show_field_label'] ); ?>> <?php esc_html_e( 'Show field label', 'wp-views' ); ?></label></td>
+		</tr>
+		<?php
+		select_field(
+			'field_format',
+			__( 'Field format', 'wp-views' ),
+			array(
+				'auto'      => __( 'Automatic', 'wp-views' ),
+				'date'      => __( 'Site date', 'wp-views' ),
+				'datetime'  => __( 'Site date and time', 'wp-views' ),
+				'weekday'   => __( 'Weekday, date and time', 'wp-views' ),
+				'custom'    => __( 'Custom', 'wp-views' ),
+				'shortcode' => __( 'Shortcode button', 'wp-views' ),
+			),
+			$settings['field_format'],
+			'displayFormat'
+		);
+		?>
+		<tr data-group="customDate">
+			<th scope="row"><label for="tadl-view-date_time_format"><?php esc_html_e( 'Date and time format', 'wp-views' ); ?></label></th>
+			<td><input type="text" class="regular-text code" id="tadl-view-date_time_format" name="tadl_view_settings[date_time_format]" value="<?php echo esc_attr( $settings['date_time_format'] ); ?>" maxlength="100" aria-describedby="tadl-view-format-help">
+				<p class="description" id="tadl-view-format-help"><?php esc_html_e( 'Use WordPress date and time tokens, such as l, M jS, g:ia.', 'wp-views' ); ?>
+					<a href="https://wordpress.org/documentation/article/customize-date-and-time-format/"><?php esc_html_e( 'Date and time tokens', 'wp-views' ); ?></a></p></td>
+		</tr>
+		<tr data-group="customDate">
+			<th scope="row"><label for="tadl-view-date_only_format"><?php esc_html_e( 'Date-only format', 'wp-views' ); ?></label></th>
+			<td><input type="text" class="regular-text code" id="tadl-view-date_only_format" name="tadl_view_settings[date_only_format]" value="<?php echo esc_attr( $settings['date_only_format'] ); ?>" maxlength="100" aria-describedby="tadl-view-date-only-help" placeholder="<?php echo esc_attr( get_option( 'date_format' ) ); ?>">
+				<p class="description" id="tadl-view-date-only-help"><?php esc_html_e( 'For all-day events and dates without a time. Leave blank to use the site date format.', 'wp-views' ); ?></p></td>
+		</tr>
 		<tr>
 			<th scope="row"><?php esc_html_e( 'Include', 'wp-views' ); ?></th>
 			<td><fieldset><legend class="screen-reader-text"><?php esc_html_e( 'Include', 'wp-views' ); ?></legend>
-				<label><input type="checkbox" name="tadl_view_settings[show_image]" value="1" <?php checked( $settings['show_image'] ); ?>> <?php esc_html_e( 'Featured images', 'wp-views' ); ?></label><br>
+				<input type="hidden" name="tadl_view_settings[show_title]" value="0">
+				<label><input type="checkbox" name="tadl_view_settings[show_title]" value="1" <?php checked( $settings['show_title'] ); ?>> <?php esc_html_e( 'Titles', 'wp-views' ); ?></label><br>
+				<label><input type="checkbox" id="tadl-view-show_image" name="tadl_view_settings[show_image]" value="1" <?php checked( $settings['show_image'] ); ?>> <?php esc_html_e( 'Featured images', 'wp-views' ); ?></label><br>
 				<label><input type="checkbox" name="tadl_view_settings[show_excerpt]" value="1" <?php checked( $settings['show_excerpt'] ); ?>> <?php esc_html_e( 'Excerpts', 'wp-views' ); ?></label>
 			</fieldset></td>
+		</tr>
+		<?php
+		select_field(
+			'image_format',
+			__( 'Image display', 'wp-views' ),
+			array(
+				'crop'     => __( 'Crop to widescreen', 'wp-views' ),
+				'original' => __( 'Original proportions', 'wp-views' ),
+			),
+			$settings['image_format'],
+			'image'
+		);
+		?>
+		<tr data-group="nativeImage">
+			<th scope="row"><?php esc_html_e( 'Image fallback', 'wp-views' ); ?></th>
+			<td><label><input type="checkbox" name="tadl_view_settings[content_image]" value="1" <?php checked( $settings['content_image'] ); ?>> <?php esc_html_e( 'Use the first image in the content when the featured image is missing', 'wp-views' ); ?></label></td>
 		</tr>
 		</tbody>
 	</table>
@@ -231,6 +295,17 @@ function sanitize_settings( $raw ) {
 		}
 	}
 	$settings = defaults();
+	if ( WP_SOURCE === $raw['source'] && ! in_array( $raw['selection'] ?? 'all', array( 'all', 'picked' ), true ) ) {
+		return new \WP_Error( 'invalid_selection', __( 'Choose an available content selection.', 'wp-views' ) );
+	}
+	if ( WP_SOURCE === $raw['source'] && 'picked' === ( $raw['selection'] ?? '' ) ) {
+		$ids = selection_ids( $raw['selected_ids'] ?? '' );
+		if ( is_wp_error( $ids ) ) {
+			return $ids;
+		}
+		$settings['selection']    = 'picked';
+		$settings['selected_ids'] = implode( ', ', $ids );
+	}
 	foreach ( array( 'source', 'post_type', 'taxonomy', 'term_slug', 'meta_key', 'meta_value', 'sort_meta_key', 'display_meta_key' ) as $key ) {
 		$settings[ $key ] = sanitize_text_field( $raw[ $key ] ?? '' );
 	}
@@ -239,12 +314,44 @@ function sanitize_settings( $raw ) {
 	$settings['order']        = 'ASC' === ( $raw['order'] ?? '' ) ? 'ASC' : 'DESC';
 	$settings['meta_compare'] = in_array( $raw['meta_compare'] ?? '', array( 'today', 'now' ), true ) ? $raw['meta_compare'] : 'equals';
 	$settings['limit']        = max( 1, min( 50, (int) ( $raw['limit'] ?? 6 ) ) );
+	if ( 'picked' === $settings['selection'] ) {
+		$mode = $raw['picked_limit_mode'] ?? ( empty( $raw['limit'] ) ? 'all' : 'limit' );
+		if ( 'all' === $mode ) {
+			$settings['limit'] = 0;
+		} else {
+			$limit = filter_var(
+				$raw['limit'] ?? null,
+				FILTER_VALIDATE_INT,
+				array(
+					'options' => array(
+						'min_range' => 1,
+						'max_range' => 250,
+					),
+				)
+			);
+			if ( 'limit' !== $mode || false === $limit ) {
+				return new \WP_Error( 'invalid_limit', __( 'Choose all selected items or enter a limit from 1 to 250.', 'wp-views' ) );
+			}
+			$settings['limit'] = $limit;
+		}
+	}
 	$settings['layout']       = 'grid' === ( $raw['layout'] ?? '' ) ? 'grid' : 'list';
 	$settings['show_image']   = ! empty( $raw['show_image'] );
 	$settings['show_excerpt'] = ! empty( $raw['show_excerpt'] );
+
+	$settings['show_field_label'] = '1' === ( $raw['show_field_label'] ?? '1' );
+	$settings['field_format']     = in_array( $raw['field_format'] ?? '', array( 'date', 'datetime', 'weekday', 'custom', 'shortcode' ), true ) ? $raw['field_format'] : 'auto';
+	foreach ( array( 'date_time_format', 'date_only_format' ) as $key ) {
+		if ( isset( $raw[ $key ] ) ) {
+			$settings[ $key ] = wp_html_excerpt( sanitize_text_field( $raw[ $key ] ), 100 );
+		}
+	}
 	if ( WP_SOURCE !== $settings['source'] && ! in_array( $settings['orderby'], array( 'title', 'date' ), true ) ) {
 		$settings['orderby'] = 'date';
 	}
+	$settings['show_title']    = '1' === ( $raw['show_title'] ?? '1' );
+	$settings['content_image'] = ! empty( $raw['content_image'] );
+	$settings['image_format']  = 'original' === ( $raw['image_format'] ?? '' ) ? 'original' : 'crop';
 	return $settings;
 }
 

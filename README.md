@@ -2,7 +2,7 @@
 
 WP Views builds reusable WordPress lists and grids from public posts, pages and custom post types, RSS or Atom feeds, JSON APIs, and explicitly registered database tables or SQL views. Editors publish a view and embed it anywhere with its shortcode. Administrators manage feed and API sources under **Views → Sources**.
 
-The user guide covers the Shortcode block, filtering by taxonomy and custom fields, The Events Calendar's Featured Events preset and mapping a JSON response. [User guide](https://github.com/tadl/wp-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/wp-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/wp-views)
+The user guide covers embedding a view, formatting event dates, arranging hand-picked resource cards, filtering by taxonomy and custom fields, and mapping a JSON response. [User guide](https://github.com/tadl/wp-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/wp-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/wp-views)
 
 ## Public WordPress fields
 
@@ -60,6 +60,8 @@ WP Views requires WordPress 6.4 or newer and PHP 8.1 or newer. RSS and Atom sour
 
 ```sh
 php tests/native.php /path/to/wordpress/wp-load.php
+php tests/selection.php /path/to/wordpress/wp-load.php
+php tests/cards.php /path/to/wordpress/wp-load.php
 php tests/sources.php /path/to/wordpress/wp-load.php
 php tests/database.php /path/to/wordpress/wp-load.php
 ```

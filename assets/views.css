@@ -48,6 +48,15 @@ ul.tadl-views {
 	margin-bottom: .7rem;
 }
 
+.tadl-views__image--original {
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	aspect-ratio: auto;
+	margin-inline: auto;
+}
+
+.tadl-views .tadl-views__field,
 .tadl-views .tadl-views__item p {
 	margin: .4em 0 0;
 }

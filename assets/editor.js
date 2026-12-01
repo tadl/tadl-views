@@ -6,7 +6,7 @@
 
 	const field = key => table.querySelector('#tadl-view-' + key);
 	const choices = JSON.parse(table.dataset.choices);
-	const metaSelects = ['meta_key', 'sort_meta_key', 'display_meta_key'];
+	const metaSelects = ['meta_key', 'sort_meta_key'];
 
 	function setOptions(select, items) {
 		const placeholder = select.options[0];
@@ -24,6 +24,10 @@
 
 	function refresh() {
 		const native = field('source').value === 'wordpress';
+		const picked = native && field('selection').value === 'picked';
+		const display = native && field('display_meta_key').value !== '';
+		const displayFormat = display && field('display_meta_key').value !== '@page_button';
+		const image = field('show_image').checked;
 		for (const value of ['meta_text', 'meta_number']) {
 			const option = field('orderby').querySelector('option[value="' + value + '"]');
 			option.hidden = !native;
@@ -32,10 +36,18 @@
 		if (!native && field('orderby').value.startsWith('meta_')) field('orderby').value = 'date';
 		const visible = {
 			native,
+			picked,
+			itemLimit: !picked || field('picked_limit_mode').value === 'limit',
+			automaticOrder: !picked,
+			display,
+			displayFormat,
+			image,
+			nativeImage: native && image,
+			customDate: displayFormat && field('field_format').value === 'custom',
 			term: native && field('taxonomy').value !== '',
 			filter: native && field('meta_key').value !== '',
 			value: native && field('meta_key').value !== '' && field('meta_compare').value === 'equals',
-			sort: native && field('orderby').value.startsWith('meta_')
+			sort: native && !picked && field('orderby').value.startsWith('meta_')
 		};
 		for (const row of table.querySelectorAll('tr[data-group]')) {
 			if (!row.dataset.group) continue;
@@ -46,6 +58,7 @@
 		}
 		field('term_slug').required = visible.term;
 		field('sort_meta_key').required = visible.sort;
+		field('limit').max = picked ? '250' : '50';
 	}
 
 	let generation = 0;
@@ -78,15 +91,21 @@
 		const selected = choices[field('post_type').value];
 		setOptions(field('taxonomy'), selected?.taxonomies || {});
 		for (const key of metaSelects) setOptions(field(key), selected?.fields || {});
+		setOptions(field('display_meta_key'), selected?.display_fields || {});
 		clearTerms();
 		field('meta_value').value = '';
 		refresh();
 	});
 	field('taxonomy').addEventListener('change', () => { clearTerms(); refresh(); });
 	field('source').addEventListener('change', refresh);
+	field('selection').addEventListener('change', refresh);
+	field('picked_limit_mode').addEventListener('change', refresh);
 	field('meta_key').addEventListener('change', refresh);
 	field('meta_compare').addEventListener('change', refresh);
 	field('orderby').addEventListener('change', refresh);
+	field('display_meta_key').addEventListener('change', refresh);
+	field('field_format').addEventListener('change', refresh);
+	field('show_image').addEventListener('change', refresh);
 	field('term_slug').addEventListener('focus', suggestTerms);
 	field('term_slug').addEventListener('input', suggestTerms);
 
@@ -128,26 +147,5 @@
 		});
 	}
 
-	const preset = document.getElementById('tadl-view-featured');
-	if (preset) {
-		preset.addEventListener('click', () => {
-			field('source').value = 'wordpress';
-			field('post_type').value = 'tribe_events';
-			field('post_type').dispatchEvent(new Event('change'));
-			field('taxonomy').value = 'tribe_events_cat';
-			field('term_slug').value = preset.dataset.term;
-			field('meta_key').value = '_EventStartDate';
-			field('meta_compare').value = 'today';
-			field('orderby').value = 'meta_text';
-			field('sort_meta_key').value = '_EventStartDate';
-			field('order').value = 'ASC';
-			field('limit').value = '3';
-			field('layout').value = 'grid';
-			field('display_meta_key').value = '_EventStartDate';
-			table.querySelector('[name="tadl_view_settings[show_image]"]').checked = true;
-			table.querySelector('[name="tadl_view_settings[show_excerpt]"]').checked = false;
-			refresh();
-		});
-	}
 	refresh();
 })();

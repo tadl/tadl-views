@@ -17,6 +17,7 @@ if ( 'cli' !== PHP_SAPI || empty( $argv[1] ) ) {
 require $argv[1];
 
 use function TADL\Views\defaults;
+use function TADL\Views\display_field_value;
 use function TADL\Views\native_items;
 use function TADL\Views\public_fields;
 
@@ -68,6 +69,7 @@ try {
 					'start_date' => $date->format( 'Y-m-d H:i:s' ),
 					'end_date'   => $date->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
 					'timezone'   => wp_timezone_string(),
+					'all_day'    => 'fourth' === $label,
 				)
 			)->create();
 			expect( $event instanceof \WP_Post, 'The Events Calendar could not create a fixture event.' );
@@ -116,6 +118,15 @@ try {
 	$expected = array( $prefix . ' today', $prefix . ' soon', $prefix . ' later' );
 	expect( wp_list_pluck( $rows, 'title' ) === $expected, 'Expected the first three public exact-category events starting today, in date order.' );
 	expect( '' !== $rows[0]['field_value'] && __( 'Event start date', 'wp-views' ) === $rows[0]['field_label'], 'Expected a public event start date.' );
+	$weekday = array_merge( $settings, array( 'field_format' => 'weekday' ) );
+	$event   = get_post( $post_ids[0] );
+	$start   = $now->modify( '+3 days' )->getTimestamp();
+	expect( wp_date( 'l, M jS, g:ia', $start ) === display_field_value( $event, '_EventStartDate', $weekday ), 'Expected a localized weekday, ordinal day and compact time.' );
+	if ( $has_tec ) {
+		$all_day = get_post( end( $post_ids ) );
+		expect( tribe_event_is_all_day( $all_day->ID ), 'Expected an all-day fixture.' );
+		expect( tribe_get_end_date( $all_day->ID, false, 'l, M jS' ) === display_field_value( $all_day, '_EventEndDate', $weekday ), 'An all-day event should use only the end date.' );
+	}
 	$rows = native_items( array_merge( $settings, array( 'meta_compare' => 'now' ) ) );
 	expect( $prefix . ' soon' === $rows[0]['title'], 'Expected Now or later to skip the earlier event today.' );
 
@@ -152,6 +163,24 @@ try {
 	);
 	$rows   = native_items( $custom );
 	expect( wp_list_pluck( $rows, 'field_value' ) === array( '1', '2', '10' ), 'Expected an equality filter, numeric ordering, and a scalar field value.' );
+	$date_key = $prefix . '-date';
+	$formats  = array_merge(
+		$settings,
+		array(
+			'field_format'     => 'custom',
+			'date_time_format' => 'Y-m-d H:i',
+			'date_only_format' => 'd/m/Y',
+		)
+	);
+	// Offset-bearing dates are instants, while bare dates use the site's calendar day.
+	update_post_meta( $event->ID, $date_key, '2026-12-01T10:30:00-05:00' );
+	expect( wp_date( 'Y-m-d H:i', strtotime( '2026-12-01T15:30:00Z' ) ) === display_field_value( $event, $date_key, $formats ), 'Expected a custom format in the site time zone.' );
+	update_post_meta( $event->ID, $date_key, '2026-12-01' );
+	expect( '01/12/2026' === display_field_value( $event, $date_key, $formats ), 'A date-only field should use the custom date-only pattern.' );
+	foreach ( array( 'next Tuesday', '2026-02-30', '0' ) as $invalid_date ) {
+		update_post_meta( $event->ID, $date_key, $invalid_date );
+		expect( display_field_value( $event, $date_key, $formats ) === $invalid_date, 'Invalid dates and plain text should be preserved.' );
+	}
 
 	$view_id = wp_insert_post(
 		array(
@@ -173,6 +202,14 @@ try {
 		)
 	);
 	expect( str_contains( do_shortcode( $shortcode ), $prefix . ' yesterday' ), 'A published view should embed its results.' );
+	$legacy = $settings;
+	unset( $legacy['show_field_label'], $legacy['field_format'], $legacy['date_time_format'], $legacy['date_only_format'] );
+	update_post_meta( $view_id, \TADL\Views\META_KEY, $legacy );
+	$label = __( 'Event start date', 'wp-views' ) . ': ';
+	expect( str_contains( do_shortcode( $shortcode ), $label ), 'An existing view must retain its field label.' );
+	update_post_meta( $view_id, \TADL\Views\META_KEY, array_merge( $weekday, array( 'show_field_label' => false ) ) );
+	$public = do_shortcode( $shortcode );
+	expect( ! str_contains( $public, $label ) && str_contains( $public, esc_html( wp_date( 'l, M jS, g:ia', $start ) ) ), 'The public view should show formatted dates without a label or colon.' );
 
 	$all = public_fields( 'post' );
 	expect( ! isset( $all['_EventStartDate'] ), 'The private key exception must be scoped to events.' );

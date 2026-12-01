@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP Views
  * Description:       Build reusable lists and grids from WordPress content, feeds, JSON APIs and database views.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Traverse Area District Library
@@ -16,10 +16,12 @@ defined( 'ABSPATH' ) || exit;
 
 ( require __DIR__ . '/includes/tadl-plugin-updates.php' )( __FILE__ );
 
-define( 'WP_VIEWS_VERSION', '0.1.0' );
+define( 'WP_VIEWS_VERSION', '0.2.0' );
 require_once __DIR__ . '/includes/database.php';
 require_once __DIR__ . '/includes/sources.php';
 require_once __DIR__ . '/includes/source-admin.php';
+require_once __DIR__ . '/includes/card-fields.php';
+require_once __DIR__ . '/includes/selection.php';
 require_once __DIR__ . '/includes/views.php';
 
 \TADL\Views\register( __FILE__, WP_VIEWS_VERSION );

@@ -10,23 +10,33 @@ Download the release ZIP from the [WP Views catalog page](https://wordpress.tool
 
 1. Open **Views → Add New View** and give the view a descriptive title.
 2. Under **Source**, choose **WordPress content** for posts, pages or a public content type added by another plugin. Choose the **Content type**. To narrow results, choose a **Taxonomy** and type in **Term slug** to find the term you want.
-3. Set **Order by**, **Order** and **Items to show** (1–50). Choose **List** or **Grid** and whether to include **Featured images** and **Excerpts**.
+3. Set the order and item count. Choose **List** or **Grid** and whether to include **Featured images** and **Excerpts**.
 4. Choose **Preview changes** to check the current settings before saving. When you're ready for visitors to see the view, select **Publish**.
 5. Copy the shortcode from the **Shortcode** box or the **Views** list. On the destination page, add a **Shortcode** block, paste the entire shortcode, and publish or update the page. In the Classic Editor, paste it directly into the page content. A shortcode looks like `[tadl_view id="123"]`. Use the ID from your own view.
 
 ## Show the next three featured events
 
-1. With **The Events Calendar** active, open **Events → Event Categories**. Create a category named **Featured** with the slug `featured`. Assign it to published events you want listed, including at least one starting today or later. The preset matches this event category.
-2. Open **Views → Add New View**, title it “Featured events” and click **Use Featured Events settings**. The preset filters by event category and **Event start date**, starting today in the site's time zone. It sorts by start time, earliest first, and displays up to three events as a grid with featured images and start dates.
-3. Choose **Preview changes**, publish the view and embed its shortcode. For a list that drops an event as soon as its start time passes, change **Field comparison** to **Now or later (site time)**.
+1. Choose **WordPress content** and the **Events** content type from The Events Calendar. Select the event category taxonomy and enter the slug of the category you use for featured events.
+2. Set **Filter by field** to **Event start date** and **Field comparison** to **Today or later (site time)**. For a list that drops an event as soon as its start time passes, choose **Now or later (site time)**.
+3. Set **Order by** to **Field as text or ISO date**, **Sort field** to **Event start date**, and **Order** to **Ascending**. Set **Items to show** to `3`, choose **Grid**, and enable **Featured images**.
+4. Under **Display field**, choose **Event start date**. Clear **Show field label** and select **Field format → Weekday, date and time** for a line such as `Tuesday, Dec 1st, 10:30am`. All-day events show the date alone. Choose **Preview changes** to check the result before saving.
 
-This preset shows one card per event post. For a recurring series in Events Calendar Pro, the filter uses the start date on the event post. Later occurrences in the series do not qualify it separately.
+The view shows one card per event post. For a recurring series in Events Calendar Pro, the filter uses the start date on the event post. Later occurrences in the series do not qualify it separately.
+
+## Build a hand-picked resource grid
+
+1. Choose **WordPress content → Pages**, then **Content selection → Hand-picked items**. Paste page IDs into **Selected IDs** in the order visitors should see them, or use **Find by title** and **Add to selection**. To change the sequence, select an item under **Display order** and use **Move up** or **Move down**.
+2. Leave **Selection limit** set to **All selected items** to show every eligible page in your selection of up to 250 items. To cap the grid, choose **Limit the number of items** and set **Items to show**. Both settings respect publication status and the view’s filters. A missing or unpublished page does not use up a slot.
+3. Choose **Grid** and enable **Featured images**. Clear **Titles** to make the image the link to each page. **Image display → Original proportions** keeps a logo's shape. Enable the image fallback to use the first image in the page content when there is no featured image.
+4. To add a separate destination below each image, store a Shortcodes Ultimate button in the page’s `shortcode` custom field. For example, `[su_button url="https://example.org/archive" center="yes"]Browse the archive[/su_button]`. With Shortcodes Ultimate active, choose **Display field → Shortcode button (shortcode)** and clear **Show field label**. The image opens the local page and the button opens its configured destination. [Shortcodes Ultimate button options](https://getshortcodes.com/docs/button/)
 
 ## Filter and display custom fields
 
 For WordPress content, **Filter by field** lets you combine a field condition with your taxonomy choice. For example, choose an available audience field, **Equals**, and the stored value `adult`. For date fields stored as `YYYY-MM-DD`, choose **Today or later (site time)**. **Now or later (site time)** works with local date-times stored as `YYYY-MM-DD HH:MM:SS`.
 
 To sort by a field, choose **Field as text or ISO date** or **Field as number**, then select the **Sort field**. To print a field alongside each result, select it under **Display field**. If a public field is missing, your site's developer can make it available. [Developer examples](https://github.com/tadl/wp-views#public-wordpress-fields)
+
+Clear **Show field label** to display just the value. For an ISO date or date-time, **Field format** offers the site's standard formats and a **Custom** option. Enter a WordPress format such as `l, M jS, g:ia`. **Date-only format** lets you choose how all-day events and values without a time appear. [WordPress date and time formats](https://wordpress.org/documentation/article/customize-date-and-time-format/)
 
 ## Use a feed, JSON API or database source
 
