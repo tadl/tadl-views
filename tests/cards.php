@@ -115,6 +115,37 @@ try {
 	$grid['grid_columns'] = '3; color:red';
 	check( str_contains( render_items( array( $item ), $grid ), '--tadl-views-columns:3"' ), 'Invalid saved columns should fall back to three.' );
 	check( ! str_contains( $html, '--tadl-views-columns' ), 'List layout should not apply grid column settings.' );
+
+	$logo_grid    = array_merge(
+		$options,
+		array(
+			'layout' => 'grid',
+			'fields' => array(
+				array( 'key' => 'image' ),
+				array(
+					'key'    => 'link',
+					'format' => 'button',
+				),
+			),
+		)
+	);
+	$layout_class = 'tadl-views--logo-buttons';
+	check( str_contains( render_items( array( $item ), $logo_grid ), $layout_class ), 'An original image followed by a button should use shared grid rows.' );
+	foreach ( array( 'image', 'url' ) as $missing ) {
+		$incomplete             = $item;
+		$incomplete[ $missing ] = '';
+		$html                   = render_items( array( $incomplete ), $logo_grid );
+		check( str_contains( $html, $layout_class ) && 1 === substr_count( $html, 'class="tadl-views__field"' ), 'A missing image or button should leave its grid slot empty.' );
+	}
+	$other_layouts = array(
+		array( 'layout' => 'list' ),
+		array( 'image_format' => 'crop' ),
+		array( 'fields' => array_reverse( $logo_grid['fields'] ) ),
+		array( 'fields' => array_merge( $logo_grid['fields'], array( array( 'key' => 'title' ) ) ) ),
+	);
+	foreach ( $other_layouts as $changes ) {
+		check( ! str_contains( render_items( array( $item ), array_merge( $logo_grid, $changes ) ), $layout_class ), 'Lists, cropped images and other field arrangements should retain their regular layout.' );
+	}
 } finally {
 	wp_delete_post( $id, true );
 }

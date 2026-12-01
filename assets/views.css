@@ -62,7 +62,7 @@ ul.tadl-views {
 }
 
 /* Let spare space sit above a trailing button in each grid row. */
-.tadl-views--grid > .tadl-views__item:has(> :last-child > .tadl-views__button-wrap) {
+.tadl-views--grid > .tadl-views__item:where(:has(> :last-child > .tadl-views__button-wrap)) {
 	display: flex;
 	flex-direction: column;
 	align-self: stretch;
@@ -71,6 +71,22 @@ ul.tadl-views {
 .tadl-views--grid > .tadl-views__item > .tadl-views__field:last-child:has(> .tadl-views__button-wrap) {
 	margin-block-start: auto;
 	padding-block-start: .4em;
+}
+
+/* Share the logo and button tracks across each row, even when a button label wraps. */
+@supports (grid-template-rows: subgrid) {
+	.tadl-views--logo-buttons > .tadl-views__item {
+		display: grid;
+		grid-row: span 2;
+		grid-template-rows: subgrid;
+		row-gap: 0;
+		align-items: center;
+	}
+
+	.tadl-views--logo-buttons > .tadl-views__item > .tadl-views__field:has(> .tadl-views__button-wrap) {
+		grid-row: 2;
+		align-self: end;
+	}
 }
 
 .tadl-views__button-wrap--start { text-align: start; }
