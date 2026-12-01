@@ -61,6 +61,18 @@ ul.tadl-views {
 	margin: .4em 0 0;
 }
 
+/* Let spare space sit above a trailing button in each grid row. */
+.tadl-views--grid > .tadl-views__item:has(> :last-child > .tadl-views__button-wrap) {
+	display: flex;
+	flex-direction: column;
+	align-self: stretch;
+}
+
+.tadl-views--grid > .tadl-views__item > .tadl-views__field:last-child:has(> .tadl-views__button-wrap) {
+	margin-block-start: auto;
+	padding-block-start: .4em;
+}
+
 .tadl-views__button-wrap--start { text-align: start; }
 .tadl-views__button-wrap--center { text-align: center; }
 .tadl-views__button-wrap--end { text-align: end; }
