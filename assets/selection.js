@@ -10,17 +10,89 @@
 	const search = field('find-title');
 	const status = field('find-status');
 	const type = field('post_type');
+	const mode = field('selection');
+	const arrange = field('arrange');
+	const arrangeStatus = field('arrange-status');
 	const names = new Map(Object.entries(JSON.parse(picker.dataset.titles)));
+	const drafts = new Map();
+	let contentType = type.value;
 	let generation = 0;
 
 	function currentIds() {
 		return [...new Set(input.value.trim().split(/[\s,]+/).filter(Boolean))];
 	}
 
+	function refreshArrange() {
+		field('arrange-row').hidden = field('source').value !== 'wordpress' || mode.value !== 'all';
+		const action = input.value.trim() ? 'resume' : 'start';
+		arrange.textContent = arrange.dataset[action];
+		const help = field('arrange-help');
+		help.textContent = help.dataset[action];
+		arrangeStatus.textContent = '';
+	}
+
+	function startPicking() {
+		mode.value = 'picked';
+		mode.dispatchEvent(new Event('change', {bubbles: true}));
+		display();
+		(field('pick-order').hidden ? input : selected).focus();
+	}
+
+	function viewSettings() {
+		const settings = new URLSearchParams();
+		for (const [key, value] of new FormData(picker.closest('form'))) {
+			if (key.startsWith('tadl_view_settings[')) settings.append(key, value);
+		}
+		return settings.toString();
+	}
+
+	async function arrangeMatches() {
+		if (input.value.trim()) {
+			startPicking();
+			return;
+		}
+		for (const control of field('options').querySelectorAll('input:enabled, select:enabled')) {
+			if (!control.reportValidity()) return;
+		}
+		const snapshot = viewSettings();
+		const request = new URLSearchParams(snapshot);
+		request.set('action', 'tadl_views_preview');
+		request.set('view', arrange.dataset.view);
+		request.set('nonce', arrange.dataset.nonce);
+		request.set('result', 'selection');
+		arrange.disabled = true;
+		arrangeStatus.textContent = arrangeStatus.dataset.loading;
+		try {
+			const response = await fetch(window.ajaxurl, {method: 'POST', body: request});
+			const result = await response.json();
+			if (snapshot !== viewSettings() || input.value.trim()) {
+				arrangeStatus.textContent = arrangeStatus.dataset.changed;
+				return;
+			}
+			if (!response.ok || !result.success || !Array.isArray(result.data)) {
+				arrangeStatus.textContent = typeof result.data === 'string' ? result.data : arrangeStatus.dataset.error;
+				return;
+			}
+			if (!result.data.length) {
+				arrangeStatus.textContent = arrangeStatus.dataset.empty;
+				return;
+			}
+			for (const item of result.data) names.set(item.id, item.title);
+			input.value = result.data.map(item => item.id).join(', ');
+			field('picked_limit_mode').value = 'limit';
+			startPicking();
+		} catch {
+			arrangeStatus.textContent = arrangeStatus.dataset.error;
+		} finally {
+			arrange.disabled = false;
+		}
+	}
+
 	function updateButtons() {
 		const index = selected.selectedIndex;
 		field('up').disabled = index <= 0;
 		field('down').disabled = index < 0 || index >= selected.length - 1;
+		field('reverse').disabled = selected.length < 2;
 		field('remove').disabled = index < 0;
 	}
 
@@ -91,6 +163,13 @@
 	selected.addEventListener('change', updateButtons);
 	field('up').addEventListener('click', () => changeOrder(-1));
 	field('down').addEventListener('click', () => changeOrder(1));
+	field('reverse').addEventListener('click', () => {
+		if (!input.reportValidity()) return;
+		input.value = currentIds().reverse().join(', ');
+		display(selected.value);
+		selected.focus();
+		status.textContent = status.dataset.reversed;
+	});
 	field('remove').addEventListener('click', () => changeOrder(0));
 	field('find').addEventListener('click', findTitles);
 	search.addEventListener('input', clearMatches);
@@ -113,11 +192,20 @@
 	});
 	type.addEventListener('change', () => {
 		clearMatches();
-		names.clear();
+		drafts.set(contentType, input.value);
+		contentType = type.value;
+		input.value = drafts.get(contentType) || '';
 		search.value = '';
 		display();
+		refreshArrange();
 	});
-	field('source').addEventListener('change', clearMatches);
-	field('selection').addEventListener('change', clearMatches);
+	for (const control of [field('source'), mode]) {
+		control.addEventListener('change', () => {
+			clearMatches();
+			refreshArrange();
+		});
+	}
+	arrange.addEventListener('click', arrangeMatches);
 	display();
+	refreshArrange();
 })();

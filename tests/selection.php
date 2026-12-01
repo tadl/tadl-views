@@ -14,6 +14,7 @@ if ( 'cli' !== PHP_SAPI || empty( $argv[1] ) ) {
 require $argv[1];
 
 use function TADL\Views\defaults;
+use function TADL\Views\matching_selection;
 use function TADL\Views\native_items;
 use function TADL\Views\render_settings;
 use function TADL\Views\sanitize_settings;
@@ -82,6 +83,24 @@ try {
 		)
 	);
 	expect( wp_list_pluck( $rows, 'title' ) === array( $prefix . ' east' ), 'Additional native filters must apply before the limit.' );
+	foreach ( array( 'east', 'west', 'north', 'draft', 'protected', 'wrong-type' ) as $label ) {
+		update_post_meta( $posts[ $label ], $key, 'featured' );
+	}
+	$automatic = array_merge(
+		$config,
+		array(
+			'selection'  => 'all',
+			'meta_key'   => $key,
+			'meta_value' => 'featured',
+			'orderby'    => 'title',
+			'order'      => 'ASC',
+		)
+	);
+	$matching  = matching_selection( $automatic );
+	expect( array_column( $matching, 'id' ) === array( (string) $posts['east'], (string) $posts['north'] ), 'Arrange uses the current filters, sort, limit and public visibility.' );
+	expect( array_column( $matching, 'title' ) === array( $prefix . ' east', $prefix . ' north' ), 'Arrange returns titles in display order.' );
+	expect( array() === matching_selection( array_merge( $automatic, array( 'meta_value' => 'absent' ) ) ), 'No matches must stay empty.' );
+	expect( is_wp_error( matching_selection( $config ) ) && is_wp_error( matching_selection( array_merge( $automatic, array( 'source' => 'remote-1' ) ) ) ), 'Only automatic WordPress views can initialize manual order from their query.' );
 	expect( array() === native_items( array_merge( $config, array( 'selected_ids' => '' ) ) ), 'An empty selection must stay empty.' );
 	expect( is_wp_error( native_items( array_merge( $config, array( 'selected_ids' => 'not a list' ) ) ) ), 'A malformed selection must never broaden the query.' );
 	$titles = selection_titles(
@@ -171,7 +190,7 @@ try {
 		)['limit'],
 		'Ordinary automated selections keep their default and maximum.'
 	);
-	echo "Ordered selection, all selected items, explicit limits, public title lookup, and additional field filters passed.\n";
+	echo "Ordered selection, arranging current matches, explicit limits, public title lookup, and additional field filters passed.\n";
 } finally {
 	foreach ( $posts as $id ) {
 		wp_delete_post( $id, true );

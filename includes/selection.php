@@ -89,7 +89,26 @@ function search_selection() {
 	wp_send_json_success( $results );
 }
 
-function selection_fields( $settings ) {
+/** Start a manual order with exactly the public entries in the current automatic query. */
+function matching_selection( $settings ) {
+	if ( WP_SOURCE !== $settings['source'] || 'all' !== $settings['selection'] ) {
+		return new \WP_Error( 'invalid_selection', __( 'Choose All matching items for a WordPress content type.', 'wp-views' ) );
+	}
+	$items = native_items( $settings, array() );
+	if ( is_wp_error( $items ) ) {
+		return $items;
+	}
+	$results = array();
+	foreach ( $items as $item ) {
+		$results[] = array(
+			'id'    => (string) $item['post']->ID,
+			'title' => $item['post']->post_title,
+		);
+	}
+	return $results;
+}
+
+function selection_fields( $settings, $view_id ) {
 	select_field(
 		'selection',
 		__( 'Content selection', 'wp-views' ),
@@ -109,6 +128,19 @@ function selection_fields( $settings ) {
 		)
 	) : array();
 	?>
+	<tr id="tadl-view-arrange-row" hidden>
+		<th scope="row"><?php esc_html_e( 'Manual order', 'wp-views' ); ?></th>
+		<td>
+			<button type="button" class="button" id="tadl-view-arrange" aria-describedby="tadl-view-arrange-help" data-view="<?php echo esc_attr( $view_id ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'tadl_views_preview_' . $view_id ) ); ?>"
+				data-start="<?php esc_attr_e( 'Arrange current results', 'wp-views' ); ?>" data-resume="<?php esc_attr_e( 'Resume hand-picked order', 'wp-views' ); ?>"><?php esc_html_e( 'Arrange current results', 'wp-views' ); ?></button>
+			<p class="description" id="tadl-view-arrange-help"
+				data-start="<?php esc_attr_e( 'Start a hand-picked list with the items currently matched by this view.', 'wp-views' ); ?>"
+				data-resume="<?php esc_attr_e( 'Return to the items you have already selected for this content type.', 'wp-views' ); ?>"></p>
+			<p class="description" role="status" id="tadl-view-arrange-status" data-loading="<?php esc_attr_e( 'Loading matching items…', 'wp-views' ); ?>"
+				data-empty="<?php esc_attr_e( 'No items match the current settings.', 'wp-views' ); ?>" data-changed="<?php esc_attr_e( 'The view settings changed. Choose Arrange current results again.', 'wp-views' ); ?>"
+				data-error="<?php esc_attr_e( 'Could not load matching items. Please try again.', 'wp-views' ); ?>"></p>
+		</td>
+	</tr>
 	<tr data-group="picked" id="tadl-view-picker" data-nonce="<?php echo esc_attr( wp_create_nonce( 'tadl_views_selection' ) ); ?>" data-titles="<?php echo esc_attr( wp_json_encode( $names ) ); ?>">
 		<th scope="row"><label for="tadl-view-selected_ids"><?php esc_html_e( 'Selected IDs', 'wp-views' ); ?></label></th>
 		<td>
@@ -121,12 +153,13 @@ function selection_fields( $settings ) {
 				<p id="tadl-view-find-matches" hidden><label for="tadl-view-matches"><?php esc_html_e( 'Matching titles', 'wp-views' ); ?></label><br>
 					<select id="tadl-view-matches"></select>
 					<button type="button" class="button" id="tadl-view-pick"><?php esc_html_e( 'Add to selection', 'wp-views' ); ?></button></p>
-				<p role="status" class="description" id="tadl-view-find-status" data-empty="<?php esc_attr_e( 'No matching titles.', 'wp-views' ); ?>" data-error="<?php esc_attr_e( 'Search is unavailable. You can enter IDs above.', 'wp-views' ); ?>"></p>
+				<p role="status" class="description" id="tadl-view-find-status" data-empty="<?php esc_attr_e( 'No matching titles.', 'wp-views' ); ?>" data-error="<?php esc_attr_e( 'Search is unavailable. You can enter IDs above.', 'wp-views' ); ?>" data-reversed="<?php esc_attr_e( 'Reversed the display order.', 'wp-views' ); ?>"></p>
 				<div id="tadl-view-pick-order" hidden>
 					<label for="tadl-view-picks"><?php esc_html_e( 'Display order', 'wp-views' ); ?></label><br>
 					<select id="tadl-view-picks" size="5" class="widefat"></select>
 					<p><button type="button" class="button" id="tadl-view-up"><?php esc_html_e( 'Move up', 'wp-views' ); ?></button>
 						<button type="button" class="button" id="tadl-view-down"><?php esc_html_e( 'Move down', 'wp-views' ); ?></button>
+						<button type="button" class="button" id="tadl-view-reverse"><?php esc_html_e( 'Reverse order', 'wp-views' ); ?></button>
 						<button type="button" class="button" id="tadl-view-remove"><?php esc_html_e( 'Remove', 'wp-views' ); ?></button></p>
 				</div>
 			</div>

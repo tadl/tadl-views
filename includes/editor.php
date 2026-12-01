@@ -150,7 +150,7 @@ function settings_box( $view ) {
 		<?php
 		select_field( 'source', __( 'Source', 'wp-views' ), array( WP_SOURCE => __( 'WordPress content', 'wp-views' ) ) + $sources, $settings['source'] );
 		select_field( 'post_type', __( 'Content type', 'wp-views' ), wp_list_pluck( $types, 'label' ), $settings['post_type'], 'native' );
-		selection_fields( $settings );
+		selection_fields( $settings, $view->ID );
 		select_field( 'taxonomy', __( 'Taxonomy', 'wp-views' ), array( '' => __( 'All terms', 'wp-views' ) ) + $current['taxonomies'], $settings['taxonomy'], 'native' );
 		?>
 		<tr data-group="term">
@@ -335,11 +335,14 @@ function preview_changes() {
 		wp_send_json_error( __( 'You cannot preview this view. Reload the editor and try again.', 'wp-views' ), 403 );
 	}
 	$settings = sanitize_settings( wp_unslash( $_POST['tadl_view_settings'] ?? array() ) );
-	$html     = is_wp_error( $settings ) ? $settings : render_settings( $id, $settings );
-	if ( is_wp_error( $html ) ) {
-		wp_send_json_error( $html->get_error_message(), 422 );
+	if ( is_wp_error( $settings ) ) {
+		wp_send_json_error( $settings->get_error_message(), 422 );
 	}
-	wp_send_json_success( $html );
+	$result = 'selection' === ( $_POST['result'] ?? '' ) ? matching_selection( $settings ) : render_settings( $id, $settings );
+	if ( is_wp_error( $result ) ) {
+		wp_send_json_error( $result->get_error_message(), 422 );
+	}
+	wp_send_json_success( $result );
 }
 
 function suggest_terms() {
