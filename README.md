@@ -1,0 +1,69 @@
+# WP Views
+
+WP Views builds reusable WordPress lists and grids from public posts, pages and custom post types, RSS or Atom feeds, JSON APIs, and explicitly registered database tables or SQL views. Editors publish a view and embed it anywhere with its shortcode. Administrators manage feed and API sources under **Views → Sources**.
+
+The user guide covers the Shortcode block, filtering by taxonomy and custom fields, The Events Calendar's Featured Events preset and mapping a JSON response. [User guide](https://github.com/tadl/wp-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/wp-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/wp-views)
+
+## Public WordPress fields
+
+The view editor discovers scalar post fields registered with `show_in_rest` enabled. A site plugin can also opt a public field into filtering, sorting and display for a specific post type. For example, the following exposes the existing `audience` field on a site's `resource` posts.
+
+```php
+add_filter(
+    'tadl_views_public_meta_keys',
+    static function ( $keys, $post_type ) {
+        if ( 'resource' === $post_type ) {
+            $keys[] = 'audience';
+        }
+        return $keys;
+    },
+    10,
+    2
+);
+```
+
+Select public, scalar values suitable for anonymous visitors. The plugin excludes protected meta keys from this hook. It handles The Events Calendar's public event start and end dates separately.
+
+## Database sources
+
+Use the `tadl_views_database_sources` filter in a site plugin to register a table or SQL view. WP Views reads the rows your source exposes, so apply publication and visibility rules in the SQL view itself. For example, a public-programs view can select only published programs and omit staff contact information. The source label becomes the choice editors see in the view builder.
+
+```php
+add_filter(
+    'tadl_views_database_sources',
+    static function ( $sources ) {
+        global $wpdb;
+
+        $sources['public_programs'] = array(
+            'label'   => 'Public programs',
+            'table'   => $wpdb->prefix . 'public_programs',
+            'columns' => array(
+                'title'   => 'program_name',
+                'url'     => 'public_url',
+                'excerpt' => 'summary',
+                'date'    => 'starts_at',
+                'image'   => 'image_url',
+            ),
+        );
+        return $sources;
+    }
+);
+```
+
+The example assumes the named table or view already exists. Supply the real identifier for each mapped column. Only `title` is required. Use absolute HTTP(S) URLs for links and images, and a date or consistently sortable date-time column for chronological listings. Editors can request 1–50 items, sort by date or title, and choose ascending or descending order. Without a date column, database results sort by title.
+
+The default connection is the site's WordPress database. For a separate database, pass a configured `wpdb` instance as the source's optional `connection` and use the table or view name on that connection. For example, inside the filter above, set `$sources['public_programs']['connection'] = $programs_db;` after obtaining `$programs_db` from the site's connection setup. Give that account read-only access to the public SQL view and keep credentials in server configuration.
+
+## Development
+
+WP Views requires WordPress 6.4 or newer and PHP 8.1 or newer. RSS and Atom sources use the PHP SimpleXML extension. Install and activate the candidate ZIP on a local test site, then run these checks from this checkout. The native query check also exercises The Events Calendar when it is active.
+
+```sh
+php tests/native.php /path/to/wordpress/wp-load.php
+php tests/sources.php /path/to/wordpress/wp-load.php
+php tests/database.php /path/to/wordpress/wp-load.php
+```
+
+The catalog builds the installable ZIP from the paths in `tadl-wordpress.json`. Keep the plugin header, version constant and stable tag in sync when releasing a runtime change. [TADL WordPress packaging and testing guide](https://github.com/tadl/TADLWordpress/blob/main/AGENTS.md)
+
+[GNU General Public License v2.0 or later](https://www.gnu.org/licenses/gpl-2.0.html)

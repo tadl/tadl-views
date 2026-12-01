@@ -1,0 +1,5 @@
+{
+  "kind": "plugin",
+  "slug": "wp-views",
+  "package_paths": ["wp-views.php", "includes/", "assets/", "readme.txt", "README.md"]
+}
