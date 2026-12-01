@@ -112,7 +112,8 @@ function render_items( $items, $settings, $rows = null ) {
 	}
 	$rows       = $rows ?? view_fields( $settings );
 	$show_title = in_array( 'title', array_column( $rows, 'key' ), true );
-	$html       = '<ul class="tadl-views tadl-views--' . esc_attr( $settings['layout'] ) . '">';
+	$columns    = 'grid' === $settings['layout'] ? sprintf( ' style="--tadl-views-columns:%d"', grid_columns( $settings['grid_columns'] ?? 3 ) ) : '';
+	$html       = '<ul class="tadl-views tadl-views--' . esc_attr( $settings['layout'] ) . '"' . $columns . '>';
 	foreach ( $items as $item ) {
 		$title = '' !== (string) $item['title'] ? $item['title'] : __( 'Untitled', 'wp-views' );
 		$html .= '<li class="tadl-views__item">';

@@ -78,6 +78,7 @@ function defaults( $saved = array() ) {
 		'order'            => 'DESC',
 		'limit'            => 'picked' === ( $saved['selection'] ?? '' ) ? 0 : 6,
 		'layout'           => 'list',
+		'grid_columns'     => 3,
 		'show_title'       => true,
 		'show_image'       => false,
 		'image_format'     => 'crop',
@@ -85,6 +86,20 @@ function defaults( $saved = array() ) {
 		'show_excerpt'     => false,
 	);
 	return array_merge( $defaults, $saved );
+}
+
+function grid_columns( $value ) {
+	return filter_var(
+		$value,
+		FILTER_VALIDATE_INT,
+		array(
+			'options' => array(
+				'min_range' => 1,
+				'max_range' => 6,
+				'default'   => 3,
+			),
+		)
+	);
 }
 
 function content_types() {

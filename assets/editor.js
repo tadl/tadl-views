@@ -35,6 +35,7 @@
 		const visible = {
 			native,
 			picked,
+			grid: field('layout').value === 'grid',
 			itemLimit: !picked || field('picked_limit_mode').value === 'limit',
 			automaticOrder: !picked,
 			image,
@@ -48,7 +49,8 @@
 			if (!row.dataset.group) continue;
 			row.hidden = !visible[row.dataset.group];
 			for (const control of row.querySelectorAll('input, select')) {
-				control.disabled = row.hidden;
+				// Keep the chosen column count when a view is switched to a list and saved.
+				control.disabled = row.hidden && row.dataset.group !== 'grid';
 			}
 		}
 		field('term_slug').required = visible.term;
@@ -97,6 +99,7 @@
 	field('meta_key').addEventListener('change', refresh);
 	field('meta_compare').addEventListener('change', refresh);
 	field('orderby').addEventListener('change', refresh);
+	field('layout').addEventListener('change', refresh);
 	table.addEventListener('tadl-view-fields-change', refresh);
 	field('term_slug').addEventListener('focus', suggestTerms);
 	field('term_slug').addEventListener('input', suggestTerms);

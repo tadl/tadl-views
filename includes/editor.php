@@ -217,6 +217,8 @@ function settings_box( $view ) {
 			),
 			$settings['layout']
 		);
+		$columns = range( 1, 6 );
+		select_field( 'grid_columns', __( 'Grid columns', 'wp-views' ), array_combine( $columns, $columns ), grid_columns( $settings['grid_columns'] ), 'grid' );
 		card_fields_editor( $settings, $card_catalogs );
 		select_field(
 			'image_format',
@@ -301,6 +303,7 @@ function sanitize_settings( $raw ) {
 		}
 	}
 	$settings['layout']       = 'grid' === ( $raw['layout'] ?? '' ) ? 'grid' : 'list';
+	$settings['grid_columns'] = grid_columns( $raw['grid_columns'] ?? 3 );
 	$settings['show_image']   = ! empty( $raw['show_image'] );
 	$settings['show_excerpt'] = ! empty( $raw['show_excerpt'] );
 

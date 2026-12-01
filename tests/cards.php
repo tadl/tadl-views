@@ -79,6 +79,16 @@ try {
 	check( ! str_contains( $html, 'class="tadl-views__title"' ) && ! str_contains( $html, 'Button: ' ), 'Hide title and field label.' );
 	check( str_contains( $html, 'alt="Card image fixture"' ) && str_contains( $html, 'tadl-views__image--original' ), 'Label the linked image and preserve its aspect ratio.' );
 	check( str_contains( $html, esc_url( $item['url'] ) ) && str_contains( $html, 'href="https://example.org/directory"' ), 'Image and button links use different destinations.' );
+	$grid = array_merge( $options, array( 'layout' => 'grid' ) );
+	unset( $grid['grid_columns'] );
+	check( str_contains( render_items( array( $item ), $grid ), '--tadl-views-columns:3"' ), 'Existing grids should still have three columns.' );
+	foreach ( array( 1, 3, 6, '4' ) as $columns ) {
+		$grid['grid_columns'] = $columns;
+		check( str_contains( render_items( array( $item ), $grid ), '--tadl-views-columns:' . $columns . '"' ), 'Use the selected grid columns.' );
+	}
+	$grid['grid_columns'] = '3; color:red';
+	check( str_contains( render_items( array( $item ), $grid ), '--tadl-views-columns:3"' ), 'Invalid saved columns should fall back to three.' );
+	check( ! str_contains( $html, '--tadl-views-columns' ), 'List layout should not apply grid column settings.' );
 } finally {
 	wp_delete_post( $id, true );
 }
