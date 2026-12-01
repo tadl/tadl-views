@@ -124,7 +124,35 @@ function render_source_box( $post ) {
 				<input id="tadl-source-field-<?php echo esc_attr( $field ); ?>" class="regular-text code" name="tadl_source[fields][<?php echo esc_attr( $field ); ?>]" placeholder="<?php echo esc_attr( $examples[ $field ] ); ?>" value="<?php echo esc_attr( $config['fields'][ $field ] ?? ( 'title' === $field ? 'title' : '' ) ); ?>">
 			</p>
 		<?php endforeach; ?>
+		<fieldset id="tadl-source-extra">
+			<legend><strong><?php esc_html_e( 'Additional display fields', 'wp-views' ); ?></strong></legend>
+			<p class="description"><?php esc_html_e( 'Map any other public values that editors can include in a view. Use a dot-separated path for each value.', 'wp-views' ); ?></p>
+			<div id="tadl-source-extra-rows">
+			<?php
+			foreach ( $config['display_fields'] ?? array() as $id => $field ) {
+				source_display_row( $id, $field );
+			}
+			source_display_row();
+			?>
+			</div>
+			<button type="button" class="button hide-if-no-js" id="tadl-source-add-field" data-limit="<?php echo esc_attr( MAX_SOURCE_FIELDS ); ?>"><?php esc_html_e( 'Add another field', 'wp-views' ); ?></button>
+		</fieldset>
 	</fieldset>
+	<?php
+}
+
+function source_display_row( $id = '', $field = array() ) {
+	?>
+	<p>
+		<input type="hidden" name="tadl_source[extra_id][]" value="<?php echo esc_attr( $id ); ?>">
+		<label><?php esc_html_e( 'Field label', 'wp-views' ); ?>
+			<input type="text" maxlength="100" name="tadl_source[extra_label][]" value="<?php echo esc_attr( $field['label'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Audience', 'wp-views' ); ?>">
+		</label>
+		<label><?php esc_html_e( 'JSON path', 'wp-views' ); ?>
+			<input type="text" class="code" maxlength="200" name="tadl_source[extra_path][]" value="<?php echo esc_attr( $field['path'] ?? '' ); ?>" placeholder="details.audience">
+		</label>
+		<button type="button" class="button-link-delete hide-if-no-js" data-remove-field><?php esc_html_e( 'Remove', 'wp-views' ); ?></button>
+	</p>
 	<?php
 }
 
@@ -209,5 +237,43 @@ function parse_source_form( $submitted ) {
 	if ( '' === $config['fields']['title'] ) {
 		return new \WP_Error( 'tadl_source_title', __( 'Enter the JSON field that contains the item title.', 'wp-views' ) );
 	}
+	$extra = parse_source_display_fields( $submitted );
+	if ( is_wp_error( $extra ) ) {
+		return $extra;
+	}
+	if ( $extra ) {
+		$config['display_fields'] = $extra;
+	}
 	return $config;
+}
+
+function parse_source_display_fields( $submitted ) {
+	$labels = $submitted['extra_label'] ?? array();
+	$paths  = $submitted['extra_path'] ?? array();
+	$ids    = $submitted['extra_id'] ?? array();
+	if ( ! is_array( $labels ) || ! is_array( $paths ) || ! is_array( $ids ) || array_keys( $labels ) !== array_keys( $paths )
+		|| array_keys( $labels ) !== array_keys( $ids ) || count( $labels ) > MAX_SOURCE_FIELDS + 1 ) {
+		return new \WP_Error( 'source_fields', __( 'The additional field mappings could not be read.', 'wp-views' ) );
+	}
+	$fields = array();
+	foreach ( $labels as $i => $label ) {
+		$label = is_string( $label ) ? sanitize_text_field( $label ) : '';
+		$path  = is_string( $paths[ $i ] ) ? trim( $paths[ $i ] ) : '';
+		if ( '' === $label && '' === $path ) {
+			continue;
+		}
+		if ( '' === $label || ! valid_field_path( $path ) ) {
+			return new \WP_Error( 'source_field_path', __( 'Enter a label and a dot-separated JSON path for each additional field.', 'wp-views' ) );
+		}
+		$id = '' === $ids[ $i ] ? 'f_' . str_replace( '-', '', wp_generate_uuid4() ) : $ids[ $i ];
+		if ( ! valid_source_field_id( $id ) || isset( $fields[ $id ] ) || count( $fields ) >= MAX_SOURCE_FIELDS ) {
+			/* translators: %d: maximum number of additional fields on a source. */
+			return new \WP_Error( 'source_field_ids', sprintf( __( 'Use up to %d distinct additional fields per source.', 'wp-views' ), MAX_SOURCE_FIELDS ) );
+		}
+		$fields[ $id ] = array(
+			'label' => wp_html_excerpt( $label, 100 ),
+			'path'  => $path,
+		);
+	}
+	return $fields;
 }

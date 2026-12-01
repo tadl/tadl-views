@@ -9,6 +9,8 @@ namespace TADL\Views;
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/card-render.php';
+
 const POST_TYPE = 'tadl_view';
 const META_KEY  = '_tadl_view_settings';
 const WP_SOURCE = 'wordpress';
@@ -113,7 +115,12 @@ function public_fields( $post_type ) {
 	$registered = array_merge( get_registered_meta_keys( 'post' ), get_registered_meta_keys( 'post', $post_type ) );
 	$keys       = array();
 	foreach ( $registered as $key => $field ) {
-		if ( ! empty( $field['show_in_rest'] ) && in_array( $field['type'], array( 'string', 'number', 'integer', 'boolean' ), true ) ) {
+		$rest = $field['show_in_rest'] ?? false;
+		// A view reads raw post meta; opt in explicitly if the REST API transforms or hides it.
+		if ( is_array( $rest ) && ( ! empty( $rest['prepare_callback'] ) || ! in_array( 'view', $rest['schema']['context'] ?? array( 'view' ), true ) ) ) {
+			continue;
+		}
+		if ( $rest && in_array( $field['type'], array( 'string', 'number', 'integer', 'boolean' ), true ) ) {
 			$keys[] = $key;
 		}
 	}
@@ -133,17 +140,26 @@ function display_field_value( $post, $key, $settings ) {
 		return '';
 	}
 	$value = get_post_meta( $post->ID, $key, true );
-	if ( ! is_scalar( $value ) || '' === (string) $value ) {
+	if ( ! is_scalar( $value ) ) {
 		return '';
 	}
-	$value    = (string) $value;
-	$is_event = 'tribe_events' === $post->post_type && isset( event_date_fields()[ $key ] );
-	$mode     = $settings['field_format'];
-	if ( 'shortcode' === $mode || ( 'auto' === $mode && ! $is_event ) ) {
+	$row = array(
+		'format'           => $settings['field_format'],
+		'date_time_format' => $settings['date_time_format'],
+		'date_only_format' => $settings['date_only_format'],
+	);
+	return format_card_value( (string) $value, $row, $post, $key );
+}
+
+function format_card_value( $value, $row, $post = null, $key = '', $source_date = false ) {
+	$mode     = $row['format'];
+	$is_event = $post && 'tribe_events' === $post->post_type && isset( event_date_fields()[ $key ] );
+	if ( '' === $value || in_array( $mode, array( 'text', 'link', 'button', 'shortcode' ), true ) || ( 'auto' === $mode && ! $is_event && ! $source_date ) ) {
 		return $value;
 	}
-	// Interpret only complete ISO dates and date-times. Other field values remain readable as entered.
-	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/D', $value ) ) {
+	// Accept complete calendar dates. RSS feeds can also use RFC 2822 dates.
+	$iso = preg_match( '/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/D', $value );
+	if ( ! $iso && ! ( $source_date && preg_match( '/^(?:[a-z]{3},\s+)?\d{1,2}\s+[a-z]{3}\s+\d{4}\s+\d{2}:\d{2}(?::\d{2})?\s+(?:[+-]\d{4}|[a-z]{1,5})$/iD', $value ) ) ) {
 		return $value;
 	}
 	$date   = date_create_immutable( $value, wp_timezone() );
@@ -151,7 +167,7 @@ function display_field_value( $post, $key, $settings ) {
 	if ( ! $date || ( $errors && ( $errors['warning_count'] || $errors['error_count'] ) ) ) {
 		return $value;
 	}
-	$with_time = strlen( $value ) > 10 && 'date' !== $mode;
+	$with_time = strlen( $value ) > 10 && 'date' !== $mode && ! ( 'auto' === $mode && $source_date );
 	if ( $is_event && function_exists( 'tribe_event_is_all_day' ) && tribe_event_is_all_day( $post->ID ) ) {
 		$with_time = false;
 	}
@@ -159,7 +175,7 @@ function display_field_value( $post, $key, $settings ) {
 	if ( 'weekday' === $mode ) {
 		$format = $with_time ? 'l, M jS, g:ia' : 'l, M jS';
 	} elseif ( 'custom' === $mode ) {
-		$custom = $with_time ? $settings['date_time_format'] : $settings['date_only_format'];
+		$custom = $with_time ? $row['date_time_format'] : $row['date_only_format'];
 		if ( '' !== $custom ) {
 			$format = $custom;
 		}
@@ -173,7 +189,7 @@ function display_field_value( $post, $key, $settings ) {
 	return wp_date( $format, $date->getTimestamp() );
 }
 
-function native_items( $settings ) {
+function native_items( $settings, $rows = null ) {
 	$type = $settings['post_type'];
 	if ( ! isset( content_types()[ $type ] ) ) {
 		return new \WP_Error( 'missing_type', __( 'Choose an available public content type.', 'wp-views' ) );
@@ -256,26 +272,31 @@ function native_items( $settings ) {
 			$sort             = 'meta_number' === $sort ? 'meta_value_num' : 'meta_value';
 		}
 	}
-	$display     = $settings['display_meta_key'];
+	$display     = array_key_exists( 'fields', $settings ) ? '' : $settings['display_meta_key'];
 	$page_button = 'page' === $type && PAGE_BUTTON === $display;
 	if ( '' !== $display && ! $page_button && ! isset( $fields[ $display ] ) ) {
 		return new \WP_Error( 'missing_display_key', __( 'Choose an available public field to display.', 'wp-views' ) );
 	}
-	$args['orderby'] = 'post__in' === $sort ? 'post__in' : array(
+	$args['orderby']        = 'post__in' === $sort ? 'post__in' : array(
 		$sort => $settings['order'],
 		'ID'  => $settings['order'],
 	);
-	$query           = new \WP_Query( $args );
-	$items           = array();
+	$rows                   = $rows ?? view_fields( $settings );
+	$keys                   = array_column( $rows, 'key' );
+	$settings['show_image'] = in_array( 'image', $keys, true );
+	$excerpt                = in_array( 'excerpt', $keys, true );
+	$query                  = new \WP_Query( $args );
+	$items                  = array();
 	foreach ( $query->posts as $post ) {
 		if ( $post->post_type !== $type || 'publish' !== $post->post_status || '' !== $post->post_password || ! is_post_publicly_viewable( $post ) ) {
 			continue;
 		}
 		$items[] = array(
+			'post'        => $post,
 			'title'       => get_the_title( $post ),
 			'url'         => get_permalink( $post ),
 			'image'       => card_image( $post, $settings ),
-			'excerpt'     => $settings['show_excerpt'] ? get_the_excerpt( $post ) : '',
+			'excerpt'     => $excerpt ? get_the_excerpt( $post ) : '',
 			'field_label' => $page_button ? __( 'Button', 'wp-views' ) : ( $fields[ $display ] ?? '' ),
 			'field_value' => $page_button ? get_post_meta( $post->ID, 'shortcode', true ) : display_field_value( $post, $display, $settings ),
 		);
@@ -313,68 +334,17 @@ function render_settings( $id, $settings ) {
 	}
 	$rendering[ $id ] = true;
 	try {
+		$rows = view_fields( $settings );
+		if ( ! $rows ) {
+			return new \WP_Error( 'missing_card_fields', __( 'Choose at least one field to display.', 'wp-views' ) );
+		}
 		if ( WP_SOURCE === $settings['source'] ) {
-			$items = native_items( $settings );
+			$items = native_items( $settings, $rows );
 		} else {
 			$items = external_items( $settings['source'], $settings['limit'], $settings['orderby'], $settings['order'] );
 		}
-		return is_wp_error( $items ) ? $items : render_items( $items, $settings );
+		return is_wp_error( $items ) ? $items : render_items( $items, $settings, $rows );
 	} finally {
 		unset( $rendering[ $id ] );
 	}
-}
-
-function render_items( $items, $settings ) {
-	if ( empty( $items ) ) {
-		return '<p class="tadl-views-empty">' . esc_html__( 'No matching content.', 'wp-views' ) . '</p>';
-	}
-	ob_start();
-	?>
-	<ul class="tadl-views tadl-views--<?php echo esc_attr( $settings['layout'] ); ?>">
-		<?php foreach ( $items as $item ) : ?>
-			<?php
-			$title      = '' !== (string) $item['title'] ? $item['title'] : __( 'Untitled', 'wp-views' );
-			$url        = esc_url( $item['url'], array( 'http', 'https' ) );
-			$image      = $settings['show_image'] && ! empty( $item['image'] ) ? esc_url( $item['image'], array( 'http', 'https' ) ) : '';
-			$image_link = '' !== $url && ! $settings['show_title'];
-			$button     = PAGE_BUTTON === $settings['display_meta_key'] || 'shortcode' === $settings['field_format'];
-			$value      = $item['field_value'] ?? '';
-			$field      = $button ? field_button( $value ) : esc_html( $value );
-			?>
-			<li class="tadl-views__item">
-				<?php if ( '' !== $image ) : ?>
-					<?php if ( $image_link ) : ?>
-						<a href="<?php echo $url; ?>">
-					<?php endif; ?>
-					<img class="tadl-views__image<?php echo 'original' === $settings['image_format'] ? ' tadl-views__image--original' : ''; ?>" src="<?php echo $image; ?>" alt="<?php echo esc_attr( $image_link ? $title : '' ); ?>" loading="lazy" decoding="async" />
-					<?php if ( $image_link ) : ?>
-						</a>
-					<?php endif; ?>
-				<?php endif; ?>
-				<?php if ( $settings['show_title'] ) : ?>
-					<?php if ( '' !== $url ) : ?>
-						<a class="tadl-views__title" href="<?php echo $url; ?>"><?php echo esc_html( $title ); ?></a>
-					<?php else : ?>
-						<span class="tadl-views__title"><?php echo esc_html( $title ); ?></span>
-					<?php endif; ?>
-				<?php endif; ?>
-				<?php if ( '' !== $field ) : ?>
-					<div class="tadl-views__field">
-					<?php
-					if ( $settings['show_field_label'] ) {
-						echo esc_html( $item['field_label'] . ': ' );
-					}
-					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plain text is escaped above; button markup passes through wp_kses_post().
-					echo $field;
-					?>
-					</div>
-				<?php endif; ?>
-				<?php if ( $settings['show_excerpt'] && ! empty( $item['excerpt'] ) ) : ?>
-					<p class="tadl-views__excerpt"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $item['excerpt'] ), 36, '…' ) ); ?></p>
-				<?php endif; ?>
-			</li>
-		<?php endforeach; ?>
-	</ul>
-	<?php
-	return ob_get_clean();
 }

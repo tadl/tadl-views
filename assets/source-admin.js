@@ -16,4 +16,29 @@
 
 	type.addEventListener('change', updateMapping);
 	updateMapping();
+
+	const rows = document.getElementById('tadl-source-extra-rows');
+	const add = document.getElementById('tadl-source-add-field');
+	const blank = rows.lastElementChild.cloneNode(true);
+	const limit = Number(add.dataset.limit);
+
+	function updateRows() {
+		add.disabled = rows.childElementCount >= limit;
+	}
+	add.addEventListener('click', () => {
+		const row = blank.cloneNode(true);
+		rows.append(row);
+		row.querySelector('input[type=text]').focus();
+		updateRows();
+	});
+	rows.addEventListener('click', (event) => {
+		if (!event.target.closest('[data-remove-field]')) return;
+		const row = event.target.closest('p');
+		const next = row.nextElementSibling || row.previousElementSibling;
+		row.remove();
+		updateRows();
+		(next?.querySelector('input[type=text]') || add).focus();
+	});
+	if (rows.childElementCount > limit) rows.lastElementChild.remove();
+	updateRows();
 })();

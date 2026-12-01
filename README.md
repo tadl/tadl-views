@@ -2,7 +2,7 @@
 
 WP Views builds reusable WordPress lists and grids from public posts, pages and custom post types, RSS or Atom feeds, JSON APIs, and explicitly registered database tables or SQL views. Editors publish a view and embed it anywhere with its shortcode. Administrators manage feed and API sources under **Views → Sources**.
 
-The user guide covers embedding a view, formatting event dates, arranging hand-picked resource cards, filtering by taxonomy and custom fields, and mapping a JSON response. [User guide](https://github.com/tadl/wp-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/wp-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/wp-views)
+The user guide shows how to build a blog listing, format event dates, and make a featured-resource grid with a button to each provider. [User guide](https://github.com/tadl/wp-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/wp-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/wp-views)
 
 ## Public WordPress fields
 
@@ -44,13 +44,21 @@ add_filter(
                 'date'    => 'starts_at',
                 'image'   => 'image_url',
             ),
+            'display_fields' => array(
+                'audience' => array(
+                    'label'  => 'Audience',
+                    'column' => 'audience_name',
+                ),
+            ),
         );
         return $sources;
     }
 );
 ```
 
-The example assumes the named table or view already exists. Supply the real identifier for each mapped column. Only `title` is required. Use absolute HTTP(S) URLs for links and images, and a date or consistently sortable date-time column for chronological listings. Editors can request 1–50 items, sort by date or title, and choose ascending or descending order. Without a date column, database results sort by title.
+The example assumes the named table or view already exists. Supply the real identifier for each mapped column. Only `title` is required. The optional `display_fields` array makes additional public columns available to the field picker. Give each field a stable lowercase ID so you can rename its label or change its column without editing saved views. Each source supports up to 24 additional fields.
+
+Use absolute HTTP(S) URLs for links and images, and a date or consistently sortable date-time column for chronological listings. Editors can request 1–50 items, sort by date or title, and choose ascending or descending order. Without a date column, database results sort by title.
 
 The default connection is the site's WordPress database. For a separate database, pass a configured `wpdb` instance as the source's optional `connection` and use the table or view name on that connection. For example, inside the filter above, set `$sources['public_programs']['connection'] = $programs_db;` after obtaining `$programs_db` from the site's connection setup. Give that account read-only access to the public SQL view and keep credentials in server configuration.
 
@@ -62,6 +70,7 @@ WP Views requires WordPress 6.4 or newer and PHP 8.1 or newer. RSS and Atom sour
 php tests/native.php /path/to/wordpress/wp-load.php
 php tests/selection.php /path/to/wordpress/wp-load.php
 php tests/cards.php /path/to/wordpress/wp-load.php
+php tests/fields.php /path/to/wordpress/wp-load.php
 php tests/sources.php /path/to/wordpress/wp-load.php
 php tests/database.php /path/to/wordpress/wp-load.php
 ```

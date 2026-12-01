@@ -60,3 +60,17 @@ ul.tadl-views {
 .tadl-views .tadl-views__item p {
 	margin: .4em 0 0;
 }
+
+.tadl-views__button-wrap--start { text-align: start; }
+.tadl-views__button-wrap--center { text-align: center; }
+.tadl-views__button-wrap--end { text-align: end; }
+
+/* Classic themes can omit the core button stylesheet. Theme button styles take precedence. */
+:where(.tadl-views__button) {
+	display: inline-block;
+	border-radius: .25em;
+	background-color: #32373c;
+	color: #fff;
+	padding: .55em 1.1em;
+	text-decoration: none;
+}

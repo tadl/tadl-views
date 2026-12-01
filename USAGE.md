@@ -10,16 +10,32 @@ Download the release ZIP from the [WP Views catalog page](https://wordpress.tool
 
 1. Open **Views → Add New View** and give the view a descriptive title.
 2. Under **Source**, choose **WordPress content** for posts, pages or a public content type added by another plugin. Choose the **Content type**. To narrow results, choose a **Taxonomy** and type in **Term slug** to find the term you want.
-3. Set the order and item count. Choose **List** or **Grid** and whether to include **Featured images** and **Excerpts**.
+3. Set the order and item count. Choose **List** or **Grid**. Under **Fields**, add the pieces you want each result to display. Use **Move up** and **Move down** to change their order, or **Remove** to leave one out.
 4. Choose **Preview changes** to check the current settings before saving. When you're ready for visitors to see the view, select **Publish**.
 5. Copy the shortcode from the **Shortcode** box or the **Views** list. On the destination page, add a **Shortcode** block, paste the entire shortcode, and publish or update the page. In the Classic Editor, paste it directly into the page content. A shortcode looks like `[tadl_view id="123"]`. Use the ID from your own view.
+
+## Build a news listing
+
+Choose **WordPress content → Posts**, sort by **Date** in **Descending** order, and choose **List**. In **Fields**, start with **Title** and add **Author**, **Published date**, **Categories**, **Excerpt**, and **Read more link**. Each field appears in the order you set. Categories link to their term archives. For an announcements page, select your announcements category under **Taxonomy** and **Term slug** to narrow the results.
+
+Choose a date format on the date field and enter an optional label on any field, such as `By` on Author. To change the final link into a button, open its settings, choose **Format → Button**, and set the link text. The title, placement and number of results can differ on each saved view.
+
+## Build a Featured Resources grid with provider buttons
+
+1. With WP EResources active, open **Resources → Add Resource**. Enter the title, choose a featured image for the logo, and enter the provider address in **Destination URL**. Publish each resource you want to feature.
+2. Under **Views → Add New View**, choose **WordPress content → Resources** and **Grid**. Choose **Hand-picked items** to arrange a curated set, or let the view list matching resources automatically.
+3. In **Fields**, keep **Featured image** and **Destination URL** in that order. Remove **Title** if you want just a logo and a button. Under **Image display**, choose **Original proportions**.
+4. On **Destination URL**, choose **Format → Button** and **Button alignment → Center**. With WP EResources 0.2.0 or later, select **Use for link text → Resource link text**. On each resource you can enter its own **Link text**, such as `Available in library only`. If you leave it blank, the view uses the resource title. Choose **Item title** to always use the resource name, or **Custom text** to give every button the same caption.
+5. Preview and publish. The logo opens the library’s resource page when the separate title is hidden. The button opens the destination stored on that resource. Editing the resource’s URL updates the button wherever the view is embedded.
+
+You can add **Excerpt** between the image and button to include a short description. The resource entries hold the content, and the view controls how the links look. [WP EResources guide](https://github.com/tadl/wp-eresources/blob/main/USAGE.md)
 
 ## Show the next three featured events
 
 1. Choose **WordPress content** and the **Events** content type from The Events Calendar. Select the event category taxonomy and enter the slug of the category you use for featured events.
 2. Set **Filter by field** to **Event start date** and **Field comparison** to **Today or later (site time)**. For a list that drops an event as soon as its start time passes, choose **Now or later (site time)**.
-3. Set **Order by** to **Field as text or ISO date**, **Sort field** to **Event start date**, and **Order** to **Ascending**. Set **Items to show** to `3`, choose **Grid**, and enable **Featured images**.
-4. Under **Display field**, choose **Event start date**. Clear **Show field label** and select **Field format → Weekday, date and time** for a line such as `Tuesday, Dec 1st, 10:30am`. All-day events show the date alone. Choose **Preview changes** to check the result before saving.
+3. Set **Order by** to **Field as text or ISO date**, **Sort field** to **Event start date**, and **Order** to **Ascending**. Set **Items to show** to `3` and choose **Grid**.
+4. Arrange **Featured image**, **Title**, and **Event start date** in **Fields**. On the start date, leave the label empty and select **Format → Weekday, date and time** for a line such as `Tuesday, Dec 1st, 10:30am`. All-day events show the date alone. Choose **Preview changes** to check the result before saving.
 
 The view shows one card per event post. For a recurring series in Events Calendar Pro, the filter uses the start date on the event post. Later occurrences in the series do not qualify it separately.
 
@@ -27,16 +43,16 @@ The view shows one card per event post. For a recurring series in Events Calenda
 
 1. Choose **WordPress content → Pages**, then **Content selection → Hand-picked items**. Paste page IDs into **Selected IDs** in the order visitors should see them, or use **Find by title** and **Add to selection**. To change the sequence, select an item under **Display order** and use **Move up** or **Move down**.
 2. Leave **Selection limit** set to **All selected items** to show every eligible page in your selection of up to 250 items. To cap the grid, choose **Limit the number of items** and set **Items to show**. Both settings respect publication status and the view’s filters. A missing or unpublished page does not use up a slot.
-3. Choose **Grid** and enable **Featured images**. Clear **Titles** to make the image the link to each page. **Image display → Original proportions** keeps a logo's shape. Enable the image fallback to use the first image in the page content when there is no featured image.
-4. To add a separate destination below each image, store a Shortcodes Ultimate button in the page’s `shortcode` custom field. For example, `[su_button url="https://example.org/archive" center="yes"]Browse the archive[/su_button]`. With Shortcodes Ultimate active, choose **Display field → Shortcode button (shortcode)** and clear **Show field label**. The image opens the local page and the button opens its configured destination. [Shortcodes Ultimate button options](https://getshortcodes.com/docs/button/)
+3. Choose **Grid** and add **Featured image**. Remove **Title** to make the image the link to each page. **Image display → Original proportions** keeps a logo's shape. Enable the image fallback to use the first image in the page content when there is no featured image.
+4. If the pages already store Shortcodes Ultimate buttons in the `shortcode` field, add **Shortcode button (shortcode)** below the image. Keep Shortcodes Ultimate active for those existing buttons. For new directories, use the provider-button recipe above.
 
 ## Filter and display custom fields
 
 For WordPress content, **Filter by field** lets you combine a field condition with your taxonomy choice. For example, choose an available audience field, **Equals**, and the stored value `adult`. For date fields stored as `YYYY-MM-DD`, choose **Today or later (site time)**. **Now or later (site time)** works with local date-times stored as `YYYY-MM-DD HH:MM:SS`.
 
-To sort by a field, choose **Field as text or ISO date** or **Field as number**, then select the **Sort field**. To print a field alongside each result, select it under **Display field**. If a public field is missing, your site's developer can make it available. [Developer examples](https://github.com/tadl/wp-views#public-wordpress-fields)
+To sort by a field, choose **Field as text or ISO date** or **Field as number**, then select the **Sort field**. Add as many available custom fields as you need up to the view’s limit of 32 fields. Each field has its own label and format. If a public field is missing, your site's developer can make it available. [Developer examples](https://github.com/tadl/wp-views#public-wordpress-fields)
 
-Clear **Show field label** to display just the value. For an ISO date or date-time, **Field format** offers the site's standard formats and a **Custom** option. Enter a WordPress format such as `l, M jS, g:ia`. **Date-only format** lets you choose how all-day events and values without a time appear. [WordPress date and time formats](https://wordpress.org/documentation/article/customize-date-and-time-format/)
+Leave the label empty to display just the value. For an ISO date or date-time, **Format** offers the site's standard formats and a **Custom** option. Enter a WordPress format such as `l, M jS, g:ia`. **Date-only format** lets you choose how all-day events and values without a time appear. [WordPress date and time formats](https://wordpress.org/documentation/article/customize-date-and-time-format/)
 
 ## Use a feed, JSON API or database source
 
@@ -49,6 +65,8 @@ For **JSON API**, map the fields from one item in the response. For example, a p
 ```
 
 Enter `events` in **List path**, `name` in **Title field** and `details.url` in **Link field**. Leave **List path** empty when the response itself is an array. Add **Excerpt field**, **Image field** or **Date field** when available. Use absolute links for item and image URLs, and an ISO date or date-time for sorting.
+
+Under **Additional display fields**, give each extra value a short label and the JSON path to its value, such as `Audience` and `details.audience`. These labels appear in the view’s field picker. You can rename a label or update its path while keeping the same field in existing views.
 
 Publish the source, then select it by name in your view's **Source** menu. Developer-configured database sources appear in the same menu. Choose title or date order and the number of items. Remote data refreshes about every ten minutes and up to the first 250 feed or API items are considered. To limit results to a category or date range, choose an endpoint or database view that returns the intended records. [Database source example](https://github.com/tadl/wp-views#database-sources)
 

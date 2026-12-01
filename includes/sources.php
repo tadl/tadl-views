@@ -26,6 +26,36 @@ function valid_field_path( $path ) {
 	return is_string( $path ) && strlen( $path ) <= 200 && (bool) preg_match( '/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*$/D', $path );
 }
 
+const MAX_SOURCE_FIELDS = 24;
+
+/** Stable IDs let a source's label and mapping change without breaking a saved view. */
+function valid_source_field_id( $id ) {
+	return is_string( $id ) && (bool) preg_match( '/^[a-z][a-z0-9_]{0,39}$/D', $id );
+}
+
+function source_field_definition( $source ) {
+	if ( str_starts_with( $source, 'db-' ) ) {
+		return database_sources()[ substr( $source, 3 ) ] ?? array();
+	}
+	if ( preg_match( '/^remote-([1-9][0-9]*)$/D', $source, $match ) ) {
+		return remote_source_config( (int) $match[1] ) ?? array();
+	}
+	return array();
+}
+
+function external_display_fields( $source ) {
+	return wp_list_pluck( source_field_definition( $source )['display_fields'] ?? array(), 'label' );
+}
+
+function external_mapped_fields( $source ) {
+	$config = source_field_definition( $source );
+	if ( 'feed' === ( $config['kind'] ?? '' ) ) {
+		return array( 'title', 'url', 'excerpt', 'date', 'image' );
+	}
+	$mapped = $config['columns'] ?? $config['fields'] ?? array();
+	return array_keys( array_filter( $mapped, 'strlen' ) );
+}
+
 function remote_source_config( $id ) {
 	$post = get_post( $id );
 	if ( ! $post || 'tadl_view_source' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
@@ -121,6 +151,10 @@ function json_items( $body, $config ) {
 		}
 		$row = normalize_item( $row );
 		if ( '' !== $row['title'] ) {
+			foreach ( $config['display_fields'] ?? array() as $id => $field ) {
+				$value                = path_value( $item, $field['path'] );
+				$row['fields'][ $id ] = source_display_value( $value );
+			}
 			$result[] = $row;
 		}
 	}
@@ -128,6 +162,10 @@ function json_items( $body, $config ) {
 		return new \WP_Error( 'wp_views_mapping', __( 'No item had a title. Check the title field path.', 'wp-views' ) );
 	}
 	return $result;
+}
+
+function source_display_value( $value ) {
+	return is_bool( $value ) ? (string) (int) $value : item_text( $value, 2048 );
 }
 
 function feed_items( $body ) {

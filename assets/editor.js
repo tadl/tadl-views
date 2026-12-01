@@ -25,9 +25,7 @@
 	function refresh() {
 		const native = field('source').value === 'wordpress';
 		const picked = native && field('selection').value === 'picked';
-		const display = native && field('display_meta_key').value !== '';
-		const displayFormat = display && field('display_meta_key').value !== '@page_button';
-		const image = field('show_image').checked;
+		const image = !!table.querySelector('#tadl-view-fields-list > li[data-key="image"]');
 		for (const value of ['meta_text', 'meta_number']) {
 			const option = field('orderby').querySelector('option[value="' + value + '"]');
 			option.hidden = !native;
@@ -39,11 +37,8 @@
 			picked,
 			itemLimit: !picked || field('picked_limit_mode').value === 'limit',
 			automaticOrder: !picked,
-			display,
-			displayFormat,
 			image,
 			nativeImage: native && image,
-			customDate: displayFormat && field('field_format').value === 'custom',
 			term: native && field('taxonomy').value !== '',
 			filter: native && field('meta_key').value !== '',
 			value: native && field('meta_key').value !== '' && field('meta_compare').value === 'equals',
@@ -91,7 +86,6 @@
 		const selected = choices[field('post_type').value];
 		setOptions(field('taxonomy'), selected?.taxonomies || {});
 		for (const key of metaSelects) setOptions(field(key), selected?.fields || {});
-		setOptions(field('display_meta_key'), selected?.display_fields || {});
 		clearTerms();
 		field('meta_value').value = '';
 		refresh();
@@ -103,9 +97,7 @@
 	field('meta_key').addEventListener('change', refresh);
 	field('meta_compare').addEventListener('change', refresh);
 	field('orderby').addEventListener('change', refresh);
-	field('display_meta_key').addEventListener('change', refresh);
-	field('field_format').addEventListener('change', refresh);
-	field('show_image').addEventListener('change', refresh);
+	table.addEventListener('tadl-view-fields-change', refresh);
 	field('term_slug').addEventListener('focus', suggestTerms);
 	field('term_slug').addEventListener('input', suggestTerms);
 

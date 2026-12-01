@@ -27,7 +27,7 @@ function check( $condition, $message ) {
 	}
 }
 
-$config = array(
+$config     = array(
 	'kind'       => 'json',
 	'url'        => 'https://example.org/api/public/' . wp_generate_uuid4(),
 	'items_path' => 'data.records',
@@ -37,8 +37,41 @@ $config = array(
 		'excerpt' => 'summary',
 	),
 );
-$body   = '{"data":{"records":[{"name":"Science &amp; art","links":["https://example.org/programs"],"summary":"<p>All ages</p>"},{"name":"Second"},{"other":"No title"}]}}';
-$rows   = \TADL\Views\json_items( $body, $config );
+$body       = '{"data":{"records":[{"name":"Science &amp; art","links":["https://example.org/programs"],"summary":"<p>All ages</p>"},{"name":"Second"},{"other":"No title"}]}}';
+$extra_form = array(
+	'kind'        => 'json',
+	'url'         => $config['url'],
+	'fields'      => array( 'title' => 'name' ),
+	'extra_id'    => array( '', '', '' ),
+	'extra_label' => array( 'Audience', 'Provider', '' ),
+	'extra_path'  => array( 'summary', 'links.0', '' ),
+);
+$parsed     = \TADL\Views\parse_source_form( $extra_form );
+check( ! is_wp_error( $parsed ) && 2 === count( $parsed['display_fields'] ), 'Parse labeled JSON fields, skipping empty editor rows.' );
+$keys             = array_keys( $parsed['display_fields'] );
+$rows_with_fields = \TADL\Views\json_items( $body, $config + array( 'display_fields' => $parsed['display_fields'] ) );
+check( array( 'All ages', 'https://example.org/programs' ) === array_values( $rows_with_fields[0]['fields'] ), 'Normalize only the two approved paths for display.' );
+check( array( '', '' ) === array_values( $rows_with_fields[1]['fields'] ), 'Missing scalar values stay empty.' );
+$extra_form['extra_id']       = array_merge( $keys, array( '' ) );
+$extra_form['extra_label'][0] = 'Who can attend';
+check( array_keys( \TADL\Views\parse_source_form( $extra_form )['display_fields'] ) === $keys, 'Renaming a source field preserves its saved views.' );
+$extra_form['extra_path'][0] = 'broken path';
+check( is_wp_error( \TADL\Views\parse_source_form( $extra_form ) ), 'Reject invalid display paths.' );
+$id = wp_insert_post(
+	array(
+		'post_title'  => 'Mapped JSON fixture',
+		'post_type'   => 'tadl_view_source',
+		'post_status' => 'publish',
+	)
+);
+try {
+	update_post_meta( $id, '_tadl_view_source', $parsed );
+	check( array( 'title' ) === \TADL\Views\external_mapped_fields( 'remote-' . $id ), 'Offer only standard fields mapped for the source.' );
+	check( array( 'Audience', 'Provider' ) === array_values( \TADL\Views\external_display_fields( 'remote-' . $id ) ), 'Offer each named public display field in the editor.' );
+} finally {
+	wp_delete_post( $id, true );
+}
+$rows = \TADL\Views\json_items( $body, $config );
 check( array_column( $rows, 'title' ) === array( 'Science & art', 'Second' ), 'Map nested JSON and skip rows missing a title.' );
 check( 'All ages' === $rows[0]['excerpt'] && 'https://example.org/programs' === $rows[0]['url'], 'Map plain text and array indices.' );
 check( '' === $rows[1]['url'], 'Optional fields can be absent.' );

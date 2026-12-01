@@ -9,6 +9,8 @@ namespace TADL\Views;
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/field-editor.php';
+
 function register_editor( $assets, $version ) {
 	add_action( 'add_meta_boxes_' . POST_TYPE, __NAMESPACE__ . '\\add_editor_boxes' );
 	add_action( 'save_post_' . POST_TYPE, __NAMESPACE__ . '\\save_settings' );
@@ -43,7 +45,9 @@ function register_editor( $assets, $version ) {
 					su_query_asset( 'css', 'su-shortcodes' );
 					su_query_asset( 'css', 'su-icons' );
 				}
+				wp_enqueue_style( 'tadl-views-field-editor', $assets . 'field-editor.css', array(), $version );
 				wp_enqueue_script( 'tadl-views-editor', $assets . 'editor.js', array(), $version, true );
+				wp_enqueue_script( 'tadl-views-fields', $assets . 'field-editor.js', array( 'tadl-views-editor' ), $version, true );
 				wp_enqueue_script( 'tadl-views-selection', $assets . 'selection.js', array( 'tadl-views-editor' ), $version, true );
 			}
 		}
@@ -115,19 +119,23 @@ function settings_box( $view ) {
 	if ( WP_SOURCE !== $settings['source'] && ! isset( $types[ $settings['post_type'] ] ) ) {
 		$settings['post_type'] = 'post';
 	}
-	$choices = array();
+	$choices       = array();
+	$card_catalogs = array();
+	$sources       = external_sources();
 	foreach ( $types as $key => $type ) {
-		$fields          = public_fields( $key );
-		$choices[ $key ] = array(
-			'taxonomies'     => wp_list_pluck( taxonomies( $key ), 'label' ),
-			'fields'         => $fields,
-			'display_fields' => display_fields( $key, $fields ),
+		$fields                                  = public_fields( $key );
+		$card_catalogs[ WP_SOURCE . ':' . $key ] = card_field_catalog( WP_SOURCE, $key );
+		$choices[ $key ]                         = array(
+			'taxonomies' => wp_list_pluck( taxonomies( $key ), 'label' ),
+			'fields'     => $fields,
 		);
 	}
+	foreach ( array_keys( $sources ) as $source ) {
+		$card_catalogs[ $source ] = card_field_catalog( $source, '' );
+	}
 	$current = $choices[ $settings['post_type'] ] ?? array(
-		'taxonomies'     => array(),
-		'fields'         => array(),
-		'display_fields' => array(),
+		'taxonomies' => array(),
+		'fields'     => array(),
 	);
 	$sorts   = array(
 		'date'        => __( 'Date', 'wp-views' ),
@@ -140,7 +148,7 @@ function settings_box( $view ) {
 	<table class="form-table" id="tadl-view-options" data-choices="<?php echo esc_attr( wp_json_encode( $choices ) ); ?>" data-term-nonce="<?php echo esc_attr( wp_create_nonce( 'tadl_views_terms' ) ); ?>">
 		<tbody>
 		<?php
-		select_field( 'source', __( 'Source', 'wp-views' ), array( WP_SOURCE => __( 'WordPress content', 'wp-views' ) ) + external_sources(), $settings['source'] );
+		select_field( 'source', __( 'Source', 'wp-views' ), array( WP_SOURCE => __( 'WordPress content', 'wp-views' ) ) + $sources, $settings['source'] );
 		select_field( 'post_type', __( 'Content type', 'wp-views' ), wp_list_pluck( $types, 'label' ), $settings['post_type'], 'native' );
 		selection_fields( $settings );
 		select_field( 'taxonomy', __( 'Taxonomy', 'wp-views' ), array( '' => __( 'All terms', 'wp-views' ) ) + $current['taxonomies'], $settings['taxonomy'], 'native' );
@@ -209,50 +217,7 @@ function settings_box( $view ) {
 			),
 			$settings['layout']
 		);
-		select_field( 'display_meta_key', __( 'Display field', 'wp-views' ), array( '' => __( 'None', 'wp-views' ) ) + $current['display_fields'], $settings['display_meta_key'], 'native' );
-		?>
-		<tr data-group="display">
-			<th scope="row"><?php esc_html_e( 'Field label', 'wp-views' ); ?></th>
-			<td><input type="hidden" name="tadl_view_settings[show_field_label]" value="0">
-				<label for="tadl-view-show_field_label"><input type="checkbox" id="tadl-view-show_field_label" name="tadl_view_settings[show_field_label]" value="1" <?php checked( $settings['show_field_label'] ); ?>> <?php esc_html_e( 'Show field label', 'wp-views' ); ?></label></td>
-		</tr>
-		<?php
-		select_field(
-			'field_format',
-			__( 'Field format', 'wp-views' ),
-			array(
-				'auto'      => __( 'Automatic', 'wp-views' ),
-				'date'      => __( 'Site date', 'wp-views' ),
-				'datetime'  => __( 'Site date and time', 'wp-views' ),
-				'weekday'   => __( 'Weekday, date and time', 'wp-views' ),
-				'custom'    => __( 'Custom', 'wp-views' ),
-				'shortcode' => __( 'Shortcode button', 'wp-views' ),
-			),
-			$settings['field_format'],
-			'displayFormat'
-		);
-		?>
-		<tr data-group="customDate">
-			<th scope="row"><label for="tadl-view-date_time_format"><?php esc_html_e( 'Date and time format', 'wp-views' ); ?></label></th>
-			<td><input type="text" class="regular-text code" id="tadl-view-date_time_format" name="tadl_view_settings[date_time_format]" value="<?php echo esc_attr( $settings['date_time_format'] ); ?>" maxlength="100" aria-describedby="tadl-view-format-help">
-				<p class="description" id="tadl-view-format-help"><?php esc_html_e( 'Use WordPress date and time tokens, such as l, M jS, g:ia.', 'wp-views' ); ?>
-					<a href="https://wordpress.org/documentation/article/customize-date-and-time-format/"><?php esc_html_e( 'Date and time tokens', 'wp-views' ); ?></a></p></td>
-		</tr>
-		<tr data-group="customDate">
-			<th scope="row"><label for="tadl-view-date_only_format"><?php esc_html_e( 'Date-only format', 'wp-views' ); ?></label></th>
-			<td><input type="text" class="regular-text code" id="tadl-view-date_only_format" name="tadl_view_settings[date_only_format]" value="<?php echo esc_attr( $settings['date_only_format'] ); ?>" maxlength="100" aria-describedby="tadl-view-date-only-help" placeholder="<?php echo esc_attr( get_option( 'date_format' ) ); ?>">
-				<p class="description" id="tadl-view-date-only-help"><?php esc_html_e( 'For all-day events and dates without a time. Leave blank to use the site date format.', 'wp-views' ); ?></p></td>
-		</tr>
-		<tr>
-			<th scope="row"><?php esc_html_e( 'Include', 'wp-views' ); ?></th>
-			<td><fieldset><legend class="screen-reader-text"><?php esc_html_e( 'Include', 'wp-views' ); ?></legend>
-				<input type="hidden" name="tadl_view_settings[show_title]" value="0">
-				<label><input type="checkbox" name="tadl_view_settings[show_title]" value="1" <?php checked( $settings['show_title'] ); ?>> <?php esc_html_e( 'Titles', 'wp-views' ); ?></label><br>
-				<label><input type="checkbox" id="tadl-view-show_image" name="tadl_view_settings[show_image]" value="1" <?php checked( $settings['show_image'] ); ?>> <?php esc_html_e( 'Featured images', 'wp-views' ); ?></label><br>
-				<label><input type="checkbox" name="tadl_view_settings[show_excerpt]" value="1" <?php checked( $settings['show_excerpt'] ); ?>> <?php esc_html_e( 'Excerpts', 'wp-views' ); ?></label>
-			</fieldset></td>
-		</tr>
-		<?php
+		card_fields_editor( $settings, $card_catalogs );
 		select_field(
 			'image_format',
 			__( 'Image display', 'wp-views' ),
@@ -289,7 +254,7 @@ function sanitize_settings( $raw ) {
 	if ( ! is_array( $raw ) || empty( $raw['source'] ) ) {
 		return new \WP_Error( 'invalid_settings', __( 'Choose a source for this view.', 'wp-views' ) );
 	}
-	foreach ( array_intersect_key( $raw, defaults() ) as $value ) {
+	foreach ( array_diff_key( array_intersect_key( $raw, defaults() ), array( 'fields' => true ) ) as $value ) {
 		if ( ! is_string( $value ) ) {
 			return new \WP_Error( 'invalid_settings', __( 'The view settings could not be read. Reload the editor and try again.', 'wp-views' ) );
 		}
@@ -352,6 +317,14 @@ function sanitize_settings( $raw ) {
 	$settings['show_title']    = '1' === ( $raw['show_title'] ?? '1' );
 	$settings['content_image'] = ! empty( $raw['content_image'] );
 	$settings['image_format']  = 'original' === ( $raw['image_format'] ?? '' ) ? 'original' : 'crop';
+	if ( isset( $raw['fields_present'] ) || array_key_exists( 'fields', $raw ) ) {
+		$rows = $raw['fields'] ?? array();
+		if ( ! is_array( $rows ) || count( $rows ) > MAX_CARD_FIELDS ) {
+			return new \WP_Error( 'invalid_fields', __( 'The selected fields could not be read. Reload the view and try again.', 'wp-views' ) );
+		}
+		$catalog            = card_field_catalog( $settings['source'], $settings['post_type'] );
+		$settings['fields'] = sanitize_view_fields( $rows, $catalog );
+	}
 	return $settings;
 }
 

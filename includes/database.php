@@ -39,7 +39,17 @@ function database_sources() {
 				continue 2;
 			}
 		}
-		$sources[ $key ] = compact( 'label', 'table', 'columns', 'connection' );
+		$display_fields = $source['display_fields'] ?? array();
+		if ( ! is_array( $display_fields ) || count( $display_fields ) > MAX_SOURCE_FIELDS ) {
+			continue;
+		}
+		foreach ( $display_fields as $id => $field ) {
+			if ( ! valid_source_field_id( $id ) || ! is_string( $field['label'] ?? null ) || '' === trim( $field['label'] )
+				|| ! database_identifier( $field['column'] ?? null ) ) {
+				continue 2;
+			}
+		}
+		$sources[ $key ] = compact( 'label', 'table', 'columns', 'connection', 'display_fields' );
 	}
 	return $sources;
 }
@@ -68,6 +78,11 @@ function database_items( $key, $limit, $orderby, $order ) {
 		$args[]   = $column;
 		$args[]   = $alias;
 	}
+	foreach ( $source['display_fields'] as $id => $field ) {
+		$fields[] = '%i AS %i';
+		$args[]   = $field['column'];
+		$args[]   = 'display_' . $id;
+	}
 
 	$sort   = 'date' === $orderby && isset( $columns['date'] ) ? 'date' : 'title';
 	$sql    = 'SELECT ' . implode( ', ', $fields ) . ' FROM %i ORDER BY %i';
@@ -95,6 +110,9 @@ function database_items( $key, $limit, $orderby, $order ) {
 	foreach ( $rows as $row ) {
 		$item = normalize_item( $row );
 		if ( '' !== $item['title'] ) {
+			foreach ( $source['display_fields'] as $id => $field ) {
+				$item['fields'][ $id ] = source_display_value( $row[ 'display_' . $id ] );
+			}
 			$items[] = $item;
 		}
 	}

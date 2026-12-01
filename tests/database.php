@@ -41,19 +41,36 @@ add_filter(
 	'tadl_views_database_sources',
 	static function () use ( $table, $wpdb ) {
 		$source = array(
-			'label'      => 'Program directory',
-			'table'      => $table,
-			'columns'    => array(
+			'label'          => 'Program directory',
+			'table'          => $table,
+			'columns'        => array(
 				'title' => 'caption',
 				'date'  => 'starts',
 			),
-			'connection' => $wpdb,
+			'display_fields' => array(
+				'program' => array(
+					'label'  => 'Program name',
+					'column' => 'caption',
+				),
+			),
+			'connection'     => $wpdb,
 		);
 		return array(
 			'programs'   => $source,
 			'no_title'   => array_merge( $source, array( 'columns' => array( 'date' => 'starts' ) ) ),
 			'bad_table'  => array_merge( $source, array( 'table' => '' ) ),
 			'bad_column' => array_merge( $source, array( 'columns' => array( 'title' => 'unknown field' ) ) ),
+			'bad_extra'  => array_merge(
+				$source,
+				array(
+					'display_fields' => array(
+						'program' => array(
+							'label'  => 'Program',
+							'column' => 'caption AS other',
+						),
+					),
+				)
+			),
 			'no_db'      => array_merge( $source, array( 'connection' => null ) ),
 			'missing'    => array_merge( $source, array( 'table' => $table . '_missing' ) ),
 		);
@@ -73,6 +90,8 @@ foreach ( $programs as $caption => $starts ) {
 $items = \TADL\Views\database_items( 'programs', 2, 'date', 'DESC' );
 check( array_column( $items, 'title' ) === array( 'Beacon', 'Cedar' ), 'Date sort, title tie-break and limit should select two rows.' );
 check( '2026-04-01' === $items[0]['date'] && '' === $items[0]['url'], 'Mapped dates and absent optional fields should normalize.' );
+check( array( 'program' => 'Beacon' ) === $items[0]['fields'], 'Map only explicitly configured display columns.' );
+check( array( 'program' => 'Program name' ) === \TADL\Views\external_display_fields( 'db-programs' ), 'The view builder should offer the configured label.' );
 check( is_wp_error( \TADL\Views\database_items( 'unknown', 3, 'title', 'ASC' ) ), 'An unregistered source should fail.' );
 $error = \TADL\Views\database_items( 'missing', 3, 'title', 'ASC' );
 check( is_wp_error( $error ) && false === strpos( $error->get_error_message(), $table ), 'Unavailable tables should return a generic error.' );

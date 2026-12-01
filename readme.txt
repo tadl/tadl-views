@@ -3,7 +3,7 @@ Tags: content views, custom post types, events, RSS, JSON
 Requires at least: 6.4
 Requires PHP: 8.1
 Tested up to: 7.1.5
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Build reusable lists and grids from WordPress content, feeds, JSON APIs and data
 
 == Description ==
 
-Create a view under Views and embed it in a page with its shortcode. Choose a public content type, taxonomy term and custom field, hand-pick items in order, or use an external source. Each view controls how it displays titles, images, field labels and dates.
+Create a view under Views and embed it in a page with its shortcode. Choose a public content type, hand-pick items, or use an external source. Arrange the fields in each card, format dates and turn a resource's destination URL into a button.
 
 For the usage guide, features and release downloads, visit https://wordpress.tools.tadl.org/plugins/wp-views.
 
@@ -22,6 +22,12 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 3. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
 
 == Changelog ==
+
+= 0.3.0 =
+* Add, remove and reorder fields on each card. Choose images, titles, excerpts, dates, authors, taxonomies, public custom fields and links.
+* Make a link or button from a permalink or a public URL field. Use the item title, custom text or another public field for its caption.
+* Map additional public values from JSON APIs and database sources for use in the field picker.
+* Open an existing view in the field picker with its previous order, date formatting and shortcode button settings.
 
 = 0.2.0 =
 * Set a display field's label visibility and date format per view, including a separate format for all-day events. Existing views retain their saved settings.

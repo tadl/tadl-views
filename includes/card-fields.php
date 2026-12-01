@@ -1,6 +1,6 @@
 <?php
 /**
- * Card images and the Shortcodes Ultimate button field.
+ * Discover and normalize the display fields available to each source.
  *
  * @package WP_Views
  */
@@ -55,4 +55,150 @@ function card_image( $post, $settings ) {
 		}
 	}
 	return '';
+}
+
+const MAX_CARD_FIELDS = 32;
+
+/** The picker and renderer use the same source-specific allowlist. */
+function card_field_catalog( $source, $post_type ) {
+	$native  = WP_SOURCE === $source;
+	$catalog = array(
+		'title'   => array(
+			'label' => __( 'Title', 'wp-views' ),
+			'kind'  => 'title',
+		),
+		'image'   => array(
+			'label' => $native ? __( 'Featured image', 'wp-views' ) : __( 'Image', 'wp-views' ),
+			'kind'  => 'image',
+		),
+		'excerpt' => array(
+			'label' => __( 'Excerpt', 'wp-views' ),
+			'kind'  => 'excerpt',
+		),
+		'date'    => array(
+			'label' => $native ? __( 'Published date', 'wp-views' ) : __( 'Date', 'wp-views' ),
+			'kind'  => 'date',
+		),
+		'link'    => array(
+			'label' => $native ? __( 'Read more link', 'wp-views' ) : __( 'Item link', 'wp-views' ),
+			'kind'  => 'link',
+		),
+	);
+	if ( ! $native ) {
+		$mapped = external_mapped_fields( $source );
+		foreach ( $catalog as $key => $entry ) {
+			if ( ! in_array( 'link' === $key ? 'url' : $key, $mapped, true ) ) {
+				unset( $catalog[ $key ] );
+			}
+		}
+		foreach ( external_display_fields( $source ) as $id => $label ) {
+			$catalog[ 'source:' . $id ] = array(
+				'label' => $label,
+				'kind'  => 'meta',
+			);
+		}
+		return $catalog;
+	}
+
+	if ( ! isset( content_types()[ $post_type ] ) ) {
+		return array();
+	}
+	$catalog['modified'] = array(
+		'label' => __( 'Modified date', 'wp-views' ),
+		'kind'  => 'date',
+	);
+	$catalog['author']   = array(
+		'label' => __( 'Author', 'wp-views' ),
+		'kind'  => 'text',
+	);
+	foreach ( taxonomies( $post_type ) as $slug => $taxonomy ) {
+		$catalog[ 'tax:' . $slug ] = array(
+			'label' => $taxonomy->label,
+			'kind'  => 'terms',
+		);
+	}
+
+	$registered = array_merge( get_registered_meta_keys( 'post' ), get_registered_meta_keys( 'post', $post_type ) );
+	foreach ( public_fields( $post_type ) as $key => $label ) {
+		$entry = array(
+			'label' => $label,
+			'kind'  => 'meta',
+		);
+		$rest  = $registered[ $key ]['show_in_rest'] ?? array();
+		if ( str_ends_with( $key, '_url' ) || ( is_array( $rest ) && 'uri' === ( $rest['schema']['format'] ?? '' ) ) ) {
+			$entry['default_link'] = true;
+		}
+		$catalog[ 'meta:' . $key ] = $entry;
+	}
+	if ( 'page' === $post_type && shortcode_exists( 'su_button' ) ) {
+		$catalog['page_button'] = array(
+			'label' => __( 'Shortcode button (shortcode)', 'wp-views' ),
+			'kind'  => 'button',
+		);
+	}
+	return $catalog;
+}
+
+function card_field_row( $key, $row = array() ) {
+	$clean = array( 'key' => $key );
+	foreach ( array( 'label', 'link_text', 'date_time_format', 'date_only_format' ) as $option ) {
+		$text             = $row[ $option ] ?? '';
+		$clean[ $option ] = is_string( $text ) ? wp_html_excerpt( sanitize_text_field( $text ), 100, '' ) : '';
+	}
+	$formats         = array( 'auto', 'text', 'date', 'datetime', 'weekday', 'custom', 'link', 'button', 'shortcode' );
+	$clean['format'] = in_array( $row['format'] ?? '', $formats, true ) ? $row['format'] : 'auto';
+	if ( 'button' === $clean['format'] ) {
+		$clean['align'] = in_array( $row['align'] ?? '', array( 'center', 'end' ), true ) ? $row['align'] : 'start';
+	}
+	return $clean;
+}
+
+/** Validate again at display time because post types, fields and source mappings may change. */
+function sanitize_view_fields( $rows, $catalog ) {
+	$clean = array();
+	foreach ( array_slice( is_array( $rows ) ? $rows : array(), 0, MAX_CARD_FIELDS ) as $row ) {
+		$key = $row['key'] ?? null;
+		if ( is_string( $key ) && isset( $catalog[ $key ] ) && ! isset( $clean[ $key ] ) ) {
+			$clean[ $key ] = card_field_row( $key, $row );
+			$caption       = $row['link_text_field'] ?? '';
+			if ( is_string( $caption ) && isset( $catalog[ $caption ] ) && in_array( $catalog[ $caption ]['kind'], array( 'title', 'meta' ), true ) ) {
+				$clean[ $key ]['link_text_field'] = $caption;
+			}
+		}
+	}
+	return array_values( $clean );
+}
+
+/** Reproduce the old image, title, custom field, excerpt order until the view is edited. */
+function view_fields( $settings ) {
+	$catalog = card_field_catalog( $settings['source'], $settings['post_type'] );
+	if ( array_key_exists( 'fields', $settings ) ) {
+		return sanitize_view_fields( $settings['fields'], $catalog );
+	}
+
+	$rows = array();
+	if ( $settings['show_image'] ) {
+		$rows[] = card_field_row( 'image' );
+	}
+	if ( $settings['show_title'] ) {
+		$rows[] = card_field_row( 'title' );
+	}
+	$key = $settings['display_meta_key'];
+	if ( WP_SOURCE === $settings['source'] && '' !== $key ) {
+		$id     = PAGE_BUTTON === $key ? 'page_button' : 'meta:' . $key;
+		$label  = PAGE_BUTTON === $key ? __( 'Button', 'wp-views' ) : ( $catalog[ $id ]['label'] ?? '' );
+		$rows[] = card_field_row(
+			$id,
+			array(
+				'label'            => $settings['show_field_label'] ? $label : '',
+				'format'           => $settings['field_format'],
+				'date_time_format' => $settings['date_time_format'],
+				'date_only_format' => $settings['date_only_format'],
+			)
+		);
+	}
+	if ( $settings['show_excerpt'] ) {
+		$rows[] = card_field_row( 'excerpt' );
+	}
+	return $rows;
 }
