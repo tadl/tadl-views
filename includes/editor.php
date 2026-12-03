@@ -369,5 +369,9 @@ function suggest_terms() {
 	if ( is_wp_error( $terms ) ) {
 		wp_send_json_error( null, 400 );
 	}
-	wp_send_json_success( wp_list_pluck( $terms, 'name', 'slug' ) );
+	$suggestions = array();
+	foreach ( $terms as $term ) {
+		$suggestions[ $term->slug ] = html_entity_decode( $term->name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+	wp_send_json_success( $suggestions );
 }

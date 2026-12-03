@@ -15,11 +15,13 @@ if ( 'cli' !== PHP_SAPI || empty( $argv[1] ) ) {
 	exit( 1 );
 }
 require $argv[1];
+require_once ABSPATH . 'wp-admin/includes/user.php';
 
 use function TADL\Views\defaults;
 use function TADL\Views\display_field_value;
 use function TADL\Views\native_items;
 use function TADL\Views\public_fields;
+use function TADL\Views\suggest_terms;
 
 function expect( $condition, $message ) {
 	if ( ! $condition ) {
@@ -27,10 +29,35 @@ function expect( $condition, $message ) {
 	}
 }
 
+function term_suggestion_response( $request ) {
+	$previous_get     = $_GET;
+	$previous_request = $_REQUEST;
+	$_GET             = $request;
+	$_REQUEST         = $request;
+	$ajax_die_handler  = static function () {
+		return '__return_null';
+	};
+	add_filter( 'wp_doing_ajax', '__return_true' );
+	add_filter( 'wp_die_ajax_handler', $ajax_die_handler );
+	ob_start();
+	try {
+		suggest_terms();
+		return json_decode( ob_get_contents(), true, 512, JSON_THROW_ON_ERROR );
+	} finally {
+		ob_end_clean();
+		remove_filter( 'wp_die_ajax_handler', $ajax_die_handler );
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		$_GET     = $previous_get;
+		$_REQUEST = $previous_request;
+	}
+}
+
 expect( function_exists( 'TADL\\Views\\native_items' ), 'Activate the WP Views ZIP on the test installation.' );
+require_once WP_PLUGIN_DIR . '/wp-views/includes/editor.php';
 $prefix   = 'wpviews-' . bin2hex( random_bytes( 4 ) );
 $post_ids = array();
 $term_ids = array();
+$editor   = 0;
 
 if ( ! post_type_exists( 'tribe_events' ) ) {
 	register_post_type( 'tribe_events', array( 'public' => true ) );
@@ -47,7 +74,7 @@ if ( ! taxonomy_exists( 'tribe_events_cat' ) ) {
 }
 $has_tec = function_exists( 'tribe_events' );
 try {
-	$parent = wp_insert_term( $prefix, 'tribe_events_cat' );
+	$parent = wp_insert_term( $prefix . ' Arts &amp; Crafts &mdash; Children&#039;s Events', 'tribe_events_cat', array( 'slug' => $prefix ) );
 	expect( ! is_wp_error( $parent ), 'Could not create the fixture category.' );
 	$term_ids[] = $parent['term_id'];
 	$child      = wp_insert_term( $prefix . '-child', 'tribe_events_cat', array( 'parent' => $parent['term_id'] ) );
@@ -225,8 +252,32 @@ try {
 	expect( is_wp_error( native_items( array_merge( $settings, array( 'term_slug' => $prefix . '-missing' ) ) ) ), 'Missing terms must not broaden the query.' );
 	expect( is_wp_error( native_items( array_merge( $settings, array( 'display_meta_key' => '_hidden_fixture' ) ) ) ), 'Private fields must never be displayed.' );
 
-	echo 'Native query checks passed' . ( $has_tec ? ' with The Events Calendar.' : ' with a registered event type.' ) . PHP_EOL;
+	$editor = wp_insert_user(
+		array(
+			'user_login' => $prefix,
+			'user_pass'  => wp_generate_password( 32 ),
+			'role'       => 'editor',
+		)
+	);
+	expect( is_int( $editor ), 'Could not create the fixture editor.' );
+	wp_set_current_user( $editor );
+	$response = term_suggestion_response(
+		array(
+			'nonce'     => wp_create_nonce( 'tadl_views_terms' ),
+			'post_type' => 'tribe_events',
+			'taxonomy'  => 'tribe_events_cat',
+			'search'    => $prefix,
+		)
+	);
+	expect( true === $response['success'] && $prefix . " Arts & Crafts — Children's Events" === $response['data'][ $prefix ], 'Term suggestions should return plain labels keyed by their original slugs.' );
+	expect( $prefix . '-child' === $response['data'][ $prefix . '-child' ], 'Plain term labels should be preserved.' );
+
+	echo 'Native query and term suggestion checks passed' . ( $has_tec ? ' with The Events Calendar.' : ' with a registered event type.' ) . PHP_EOL;
 } finally {
+	if ( is_int( $editor ) && $editor > 0 ) {
+		wp_set_current_user( 0 );
+		wp_delete_user( $editor );
+	}
 	foreach ( $post_ids as $id ) {
 		wp_delete_post( $id, true );
 	}
