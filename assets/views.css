@@ -57,8 +57,12 @@ ul.tadl-views {
 }
 
 .tadl-views .tadl-views__field,
-.tadl-views .tadl-views__item p {
+.tadl-views .tadl-views__item p:not(:where(.tadl-views__body p)) {
 	margin: .4em 0 0;
+}
+
+.tadl-views__body--center {
+	text-align: center;
 }
 
 /* Let spare space sit above a trailing button in each grid row. */

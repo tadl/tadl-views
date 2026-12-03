@@ -30,7 +30,13 @@ Choose a date format on the date field and enter an optional label on any field,
 5. Set **Button width → Full width** for a button that spans the card. Under **Button appearance → Custom**, choose background and text colors. Set the font size, line height, padding, border width and corner radius in pixels. A border width of `0` removes the border, and a corner radius of `0` gives the button square corners. Open **Hover appearance** to choose a different background or opacity when a visitor points at the button.
 6. Open **Featured image → Image links to**. The default for WP EResources is **Destination URL**, so the logo and the button open the same provider, even when the card also shows the resource title. Choose **Resource page** to link the logo to the library’s description, or **No link** to leave it unlinked. Preview and publish. If a resource’s destination is empty, its logo still displays.
 
-You can add **Excerpt** between the image and button to include a short description. The resource entries hold the content, and the view controls how the links look. [WP EResources guide](https://github.com/tadl/wp-eresources/blob/main/USAGE.md)
+Add **Excerpt** between the image and button for a short description, or use **Body** for the full description. [WP EResources guide](https://github.com/tadl/wp-eresources/blob/main/USAGE.md)
+
+## Show the full body on a card
+
+For **WordPress content**, choose **Body** under **Fields → Add field**. Move it to where you want the full description to appear. Open the **Body** settings and choose **Text alignment → Center** to center the text.
+
+Body keeps formatting such as paragraphs, links and lists. Embedded shortcodes are omitted. To include a provider button, add **Destination URL** as its own field.
 
 ## Show the next three featured events
 

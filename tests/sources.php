@@ -68,6 +68,7 @@ try {
 	update_post_meta( $id, '_tadl_view_source', $parsed );
 	check( array( 'title' ) === \TADL\Views\external_mapped_fields( 'remote-' . $id ), 'Offer only standard fields mapped for the source.' );
 	check( array( 'Audience', 'Provider' ) === array_values( \TADL\Views\external_display_fields( 'remote-' . $id ) ), 'Offer each named public display field in the editor.' );
+	check( ! isset( \TADL\Views\card_field_catalog( 'remote-' . $id, '' )['body'] ), 'The Body field should only be available for native WordPress content.' );
 } finally {
 	wp_delete_post( $id, true );
 }

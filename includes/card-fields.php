@@ -106,6 +106,12 @@ function card_field_catalog( $source, $post_type ) {
 	if ( ! isset( content_types()[ $post_type ] ) ) {
 		return array();
 	}
+	if ( post_type_supports( $post_type, 'editor' ) ) {
+		$catalog['body'] = array(
+			'label' => __( 'Body', 'wp-views' ),
+			'kind'  => 'body',
+		);
+	}
 	$catalog['modified'] = array(
 		'label' => __( 'Modified date', 'wp-views' ),
 		'kind'  => 'date',
@@ -216,7 +222,10 @@ function card_field_row( $key, $row = array() ) {
 	}
 	$formats         = array( 'auto', 'text', 'date', 'datetime', 'weekday', 'custom', 'link', 'button', 'shortcode' );
 	$clean['format'] = in_array( $row['format'] ?? '', $formats, true ) ? $row['format'] : 'auto';
-	if ( 'button' === $clean['format'] ) {
+	if ( 'body' === $key ) {
+		$clean['format']         = 'auto';
+		$clean['text_alignment'] = 'center' === ( $row['text_alignment'] ?? '' ) ? 'center' : 'default';
+	} elseif ( 'button' === $clean['format'] ) {
 		$clean += button_settings( $row );
 	}
 	return $clean;

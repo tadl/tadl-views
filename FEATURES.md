@@ -1,7 +1,7 @@
 # WP Views features
 
 - **Reuse a view across pages.** Build a list or grid once, then paste its shortcode into any Shortcode block or Classic Editor page. Updates to the published view apply wherever it is embedded.
-- **Choose and arrange fields.** Build each card from a title, image, excerpt, byline, publication or modification date, taxonomy terms, and public custom fields. Add labels and rearrange the fields in your preferred reading order.
+- **Choose and arrange fields.** Build each card from a title, image, excerpt, full WordPress body, byline, dates, taxonomy terms, and public custom fields. Center the body text, add labels, and rearrange fields in your preferred reading order.
 - **Build provider buttons.** Turn the resource’s destination URL or another public web link into a button. Use the theme’s appearance or set the button’s colors, border, type and spacing. Center the button beneath a logo or stretch it across the card.
 - **List WordPress content.** Choose posts, pages or another public content type. Combine a taxonomy term with a public custom-field condition and sort the results.
 - **Format event dates.** Set the date and time format independently for each date field and give all-day events their own date format.

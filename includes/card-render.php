@@ -83,6 +83,42 @@ function card_terms( $post, $taxonomy ) {
 	return implode( ', ', $links );
 }
 
+function card_body( $item_post, $row ) {
+	if ( ! $item_post || 'publish' !== $item_post->post_status || '' !== $item_post->post_password || ! is_post_publicly_viewable( $item_post ) ) {
+		return '';
+	}
+	$content = $item_post->post_content;
+	if ( has_blocks( $content ) ) {
+		// Render blocks in the item's context without running page-level content filters.
+		global $post;
+		$previous_post = $post;
+		$post          = $item_post;
+		// The Post Content template block can re-render the surrounding page.
+		$skip_template_and_shortcode = static function ( $markup, $block ) {
+			return in_array( $block['blockName'], array( 'core/post-content', 'core/shortcode' ), true ) ? '' : $markup;
+		};
+		add_filter( 'pre_render_block', $skip_template_and_shortcode, 10, 2 );
+		try {
+			$html = '';
+			foreach ( parse_blocks( $content ) as $block ) {
+				$html .= render_block( $block );
+			}
+		} finally {
+			remove_filter( 'pre_render_block', $skip_template_and_shortcode );
+			$post = $previous_post;
+		}
+		$content = strip_shortcodes( $html );
+	} else {
+		$content = wpautop( strip_shortcodes( $content ) );
+	}
+	$content = trim( wp_kses_post( $content ) );
+	if ( '' === $content ) {
+		return '';
+	}
+	$class = 'tadl-views__body' . ( 'center' === $row['text_alignment'] ? ' tadl-views__body--center' : '' );
+	return '<div class="' . esc_attr( $class ) . '">' . $content . '</div>';
+}
+
 /** Resolve the selected image target independently of the title and button fields. */
 function card_image_link( $item, $target, $show_title ) {
 	switch ( $target ) {
@@ -119,6 +155,8 @@ function card_field_html( $item, $row, $settings, $title, $show_title ) {
 		case 'excerpt':
 			$excerpt = wp_trim_words( wp_strip_all_tags( $item['excerpt'] ?? '' ), 36, '…' );
 			return '' !== $excerpt ? '<p class="tadl-views__excerpt">' . esc_html( $excerpt ) . '</p>' : '';
+		case 'body':
+			return card_body( $post, $row );
 		case 'link':
 			return card_link( $item['url'], $row, $item, $title );
 		case 'author':

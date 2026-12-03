@@ -34,13 +34,14 @@ function in_order( $html, $strings ) {
 	}
 }
 
-$post_ids = array();
-$term_id  = 0;
-$suffix   = bin2hex( random_bytes( 4 ) );
-$key      = 'fixture_provider_' . $suffix;
-$edit_key = 'fixture_editor_note_' . $suffix;
-$label    = 'History collections ' . $suffix;
-$provider = 'https://example.org/provider';
+$post_ids       = array();
+$term_id        = 0;
+$suffix         = bin2hex( random_bytes( 4 ) );
+$key            = 'fixture_provider_' . $suffix;
+$edit_key       = 'fixture_editor_note_' . $suffix;
+$label          = 'History collections ' . $suffix;
+$provider       = 'https://example.org/provider';
+$body_shortcode = 'fixture_body_' . $suffix;
 
 try {
 	register_post_meta(
@@ -63,7 +64,7 @@ try {
 		)
 	);
 	$catalog = card_field_catalog( WP_SOURCE, 'post' );
-	foreach ( array( 'title', 'author', 'date', 'modified', 'excerpt', 'link', 'tax:category', 'meta:' . $key ) as $field ) {
+	foreach ( array( 'title', 'author', 'date', 'modified', 'excerpt', 'body', 'link', 'tax:category', 'meta:' . $key ) as $field ) {
 		check( isset( $catalog[ $field ] ), 'Missing picker choice ' . $field );
 	}
 	check( ! isset( $catalog['meta:_edit_lock'] ), 'Protected metadata must stay out of the picker.' );
@@ -194,8 +195,81 @@ try {
 	update_post_meta( $view_id, META_KEY, $settings );
 	in_order( do_shortcode( $shortcode ), array( $title, 'A description for visitors.' ) );
 
-	echo "Public field choices, order, independent formats, provider destinations and legacy views passed.\n";
+	$shortcode_calls = 0;
+	add_shortcode(
+		$body_shortcode,
+		static function () use ( &$shortcode_calls ) {
+			++$shortcode_calls;
+			return 'Fixture shortcode output';
+		}
+	);
+	$body_content  = '<!-- wp:paragraph --><p>Explore the yearbooks. ';
+	$body_content .= str_repeat( 'This collection includes digitized material from the local archive. ', 5 );
+	$body_content .= '<strong>Library access is free.</strong></p><!-- /wp:paragraph -->';
+	$body_content .= '<!-- wp:list --><ul class="wp-block-list"><!-- wp:list-item --><li>Browse by school</li><!-- /wp:list-item --></ul><!-- /wp:list -->';
+	$body_content .= '<!--more--><!-- wp:paragraph --><p><a href="https://example.org/yearbooks">Open the complete collection</a> after signing in.</p><!-- /wp:paragraph -->';
+	$body_content .= '<!-- wp:shortcode -->[' . $body_shortcode . ']<!-- /wp:shortcode -->';
+	$body_content .= '<!-- wp:paragraph --><p>Sample note [' . $body_shortcode . '] below the link.</p><!-- /wp:paragraph -->';
+	$body_content .= '<!-- wp:group --><div class="wp-block-group"><!-- wp:post-content /--></div><!-- /wp:group -->';
+	check( $post_id === wp_update_post( array( 'ID' => $post_id, 'post_content' => $body_content ), true ), 'Could not save the body fixture.' );
+	$settings['layout'] = 'grid';
+	$settings['fields'] = sanitize_view_fields(
+		array(
+			array( 'key' => 'title' ),
+			array(
+				'key'            => 'body',
+				'text_alignment' => 'center',
+			),
+		),
+		$catalog
+	);
+	check( 'center' === $settings['fields'][1]['text_alignment'], 'Saving the Body field should preserve its alignment.' );
+	update_post_meta( $view_id, META_KEY, $settings );
+	$page_content = static function ( $content ) {
+		return $content . '<p>Fixture page filter output</p>';
+	};
+	add_filter( 'the_content', $page_content );
+	try {
+		$html = do_shortcode( $shortcode );
+	} finally {
+		remove_filter( 'the_content', $page_content );
+	}
+	in_order(
+		$html,
+		array(
+			$title,
+			'tadl-views__body--center',
+			'Explore the yearbooks.',
+			'<strong>Library access is free.</strong>',
+			'<li>Browse by school</li>',
+			'<a href="https://example.org/yearbooks">Open the complete collection</a> after signing in.',
+		)
+	);
+	check( 1 === preg_match( '/<p\b[^>]*>Explore the yearbooks\./', $html ), 'Body should keep the opening paragraph markup.' );
+	check( ! str_contains( $html, '<!-- wp:' ) && ! str_contains( $html, 'tadl-views__excerpt' ), 'Body should render block content without an excerpt.' );
+	check( 0 === $shortcode_calls && ! str_contains( $html, $body_shortcode ), 'Shortcodes in a Body field should be omitted without running them.' );
+	check( ! str_contains( $html, '<p></p>' ), 'An omitted Shortcode block should not leave an empty paragraph.' );
+	check( 1 === substr_count( $html, 'Explore the yearbooks.' ) && ! str_contains( $html, 'Fixture page filter output' ), 'A nested Post Content block must not duplicate the Body or run page content filters.' );
+
+	foreach ( array( null, 'center; color:red' ) as $alignment ) {
+		$settings['fields'][1]['text_alignment'] = $alignment;
+		update_post_meta( $view_id, META_KEY, $settings );
+		$html = do_shortcode( $shortcode );
+		check( str_contains( $html, 'tadl-views__body' ) && ! str_contains( $html, 'tadl-views__body--center' ) && ! str_contains( $html, 'color:red' ), 'Missing or invalid Body alignment should use the default.' );
+	}
+
+	$classic_content = "Browse local yearbooks.\n\nNew volumes are added every summer.";
+	check( $post_id === wp_update_post( array( 'ID' => $post_id, 'post_content' => $classic_content ), true ), 'Could not save the classic body fixture.' );
+	in_order( do_shortcode( $shortcode ), array( '<p>Browse local yearbooks.</p>', '<p>New volumes are added every summer.</p>' ) );
+
+	foreach ( array( array( 'post_password' => 'test-password' ), array( 'post_password' => '', 'post_status' => 'draft' ) ) as $visibility ) {
+		check( $post_id === wp_update_post( array( 'ID' => $post_id ) + $visibility, true ), 'Could not change the body fixture visibility.' );
+		check( ! str_contains( do_shortcode( $shortcode ), 'Browse local yearbooks.' ), 'Body must not expose password-protected or unpublished content.' );
+	}
+
+	echo "Public field choices, order, independent formats, provider destinations, full bodies, and legacy views passed.\n";
 } finally {
+	remove_shortcode( $body_shortcode );
 	foreach ( array_reverse( $post_ids ) as $id ) {
 		wp_delete_post( $id, true );
 	}

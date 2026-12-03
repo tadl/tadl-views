@@ -72,6 +72,7 @@
 		const linked = kind === 'link' || ['link', 'button'].includes(format);
 		const caption = field(row, 'link_text_field').value;
 		const button = format === 'button';
+		showOption(row, 'textAlignment', kind === 'body');
 		showOption(row, 'imageLink', kind === 'image');
 		showOption(row, 'format', ['meta', 'link', 'date'].includes(kind));
 		showOption(row, 'date', format === 'custom');
@@ -134,6 +135,7 @@
 			}
 		}
 		field(row, 'key').value = key;
+		field(row, 'text_alignment').value = values.text_alignment === 'center' ? 'center' : 'default';
 		field(row, 'align').value = values.align || 'start';
 		field(row, 'button_width').value = values.button_width || 'fit';
 		field(row, 'button_style').value = values.button_style || 'theme';

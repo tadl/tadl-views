@@ -88,6 +88,12 @@ function card_fields_editor( $settings, $catalogs ) {
 						<label><?php esc_html_e( 'Label', 'wp-views' ); ?>
 							<input type="text" data-prop="label" maxlength="100" placeholder="<?php esc_attr_e( 'No label', 'wp-views' ); ?>">
 						</label>
+						<label data-option="textAlignment"><span data-select-label><?php esc_html_e( 'Text alignment', 'wp-views' ); ?></span>
+							<select data-prop="text_alignment">
+								<option value="default"><?php esc_html_e( 'Theme default', 'wp-views' ); ?></option>
+								<option value="center"><?php esc_html_e( 'Center', 'wp-views' ); ?></option>
+							</select>
+						</label>
 						<label data-option="imageLink"><span data-select-label><?php esc_html_e( 'Image links to', 'wp-views' ); ?></span>
 							<select data-prop="image_link"></select>
 						</label>
