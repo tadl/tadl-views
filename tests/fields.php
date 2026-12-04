@@ -70,6 +70,28 @@ try {
 	check( ! isset( $catalog['meta:_edit_lock'] ), 'Protected metadata must stay out of the picker.' );
 	check( ! isset( $catalog[ 'meta:' . $edit_key ] ), 'REST fields available only when editing must stay out of the picker.' );
 
+	foreach ( array( 'fixture_without_rest' => false, 'fixture_without_meta' => true ) as $type => $show_in_rest ) {
+		register_post_type(
+			$type,
+			array(
+				'public'       => true,
+				'show_in_rest' => $show_in_rest,
+				'supports'     => $show_in_rest ? array( 'title' ) : array( 'title', 'custom-fields' ),
+			)
+		);
+		register_post_meta( $type, $key, array( 'type' => 'string', 'single' => true, 'show_in_rest' => true ) );
+		check( ! isset( card_field_catalog( WP_SOURCE, $type )[ 'meta:' . $key ] ), 'Fields must not be inferred when the post type does not expose REST metadata.' );
+	}
+	$opt_in = static function ( $keys, $type ) use ( $key ) {
+		return 'fixture_without_rest' === $type ? array_merge( $keys, array( $key ) ) : $keys;
+	};
+	add_filter( 'tadl_views_public_meta_keys', $opt_in, 10, 2 );
+	try {
+		check( isset( card_field_catalog( WP_SOURCE, 'fixture_without_rest' )[ 'meta:' . $key ] ), 'Sites must still be able to opt in an explicitly public field.' );
+	} finally {
+		remove_filter( 'tadl_views_public_meta_keys', $opt_in, 10 );
+	}
+
 	$term = wp_insert_term( $label, 'category' );
 	check( ! is_wp_error( $term ), 'Could not create fixture category.' );
 	$term_id = $term['term_id'];
@@ -211,6 +233,7 @@ try {
 	$body_content .= '<!-- wp:shortcode -->[' . $body_shortcode . ']<!-- /wp:shortcode -->';
 	$body_content .= '<!-- wp:paragraph --><p>Sample note [' . $body_shortcode . '] below the link.</p><!-- /wp:paragraph -->';
 	$body_content .= '<!-- wp:group --><div class="wp-block-group"><!-- wp:post-content /--></div><!-- /wp:group -->';
+	$body_content .= '<!-- wp:query {"query":{"inherit":false,"postType":"post","perPage":1}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:paragraph --><p>Fixture query loop output</p><!-- /wp:paragraph --><!-- /wp:post-template --></div><!-- /wp:query -->';
 	check( $post_id === wp_update_post( array( 'ID' => $post_id, 'post_content' => $body_content ), true ), 'Could not save the body fixture.' );
 	$settings['layout'] = 'grid';
 	$settings['fields'] = sanitize_view_fields(
@@ -250,6 +273,7 @@ try {
 	check( 0 === $shortcode_calls && ! str_contains( $html, $body_shortcode ), 'Shortcodes in a Body field should be omitted without running them.' );
 	check( ! str_contains( $html, '<p></p>' ), 'An omitted Shortcode block should not leave an empty paragraph.' );
 	check( 1 === substr_count( $html, 'Explore the yearbooks.' ) && ! str_contains( $html, 'Fixture page filter output' ), 'A nested Post Content block must not duplicate the Body or run page content filters.' );
+	check( ! str_contains( $html, 'Fixture query loop output' ), 'The Body must not render nested queries for other posts.' );
 
 	foreach ( array( null, 'center; color:red' ) as $alignment ) {
 		$settings['fields'][1]['text_alignment'] = $alignment;

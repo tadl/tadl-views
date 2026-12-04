@@ -129,8 +129,12 @@ function event_date_fields() {
 function public_fields( $post_type ) {
 	$registered = array_merge( get_registered_meta_keys( 'post' ), get_registered_meta_keys( 'post', $post_type ) );
 	$keys       = array();
+	$type       = get_post_type_object( $post_type );
+	// Infer fields only when the post type uses core's standard REST meta support.
+	$has_rest_meta = $type && $type->show_in_rest && post_type_supports( $post_type, 'custom-fields' )
+		&& ( ! $type->rest_controller_class || \WP_REST_Posts_Controller::class === ltrim( $type->rest_controller_class, '\\' ) );
 	foreach ( $registered as $key => $field ) {
-		$rest = $field['show_in_rest'] ?? false;
+		$rest = $has_rest_meta ? ( $field['show_in_rest'] ?? false ) : false;
 		// A view reads raw post meta; opt in explicitly if the REST API transforms or hides it.
 		if ( is_array( $rest ) && ( ! empty( $rest['prepare_callback'] ) || ! in_array( 'view', $rest['schema']['context'] ?? array( 'view' ), true ) ) ) {
 			continue;

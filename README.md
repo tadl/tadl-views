@@ -6,7 +6,7 @@ The user guide shows how to build a blog listing, format event dates, and make a
 
 ## Public WordPress fields
 
-The view editor discovers scalar post fields registered with `show_in_rest` enabled. A site plugin can also opt a public field into filtering, sorting and display for a specific post type. For example, the following exposes the existing `audience` field on a site's `resource` posts.
+The view editor discovers scalar post fields registered with `show_in_rest` enabled on post types using the standard WordPress REST posts controller with custom-field support. A site plugin can also opt a public field into filtering, sorting and display for a specific post type. For example, the following exposes the existing `audience` field on a site's `resource` posts.
 
 ```php
 add_filter(

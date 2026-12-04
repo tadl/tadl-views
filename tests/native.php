@@ -60,7 +60,14 @@ $term_ids = array();
 $editor   = 0;
 
 if ( ! post_type_exists( 'tribe_events' ) ) {
-	register_post_type( 'tribe_events', array( 'public' => true ) );
+	register_post_type(
+		'tribe_events',
+		array(
+			'public'       => true,
+			'show_in_rest' => true,
+			'supports'     => array( 'title', 'custom-fields' ),
+		)
+	);
 }
 if ( ! taxonomy_exists( 'tribe_events_cat' ) ) {
 	register_taxonomy(
@@ -159,6 +166,17 @@ try {
 
 	$audience = $prefix . '-audience';
 	$rank     = $prefix . '-rank';
+	if ( $has_tec ) {
+		// TEC controls its own REST exposure. The site explicitly makes these fixture fields public.
+		add_filter(
+			'tadl_views_public_meta_keys',
+			static function ( $keys, $post_type ) use ( $audience, $rank ) {
+				return 'tribe_events' === $post_type ? array_merge( $keys, array( $audience, $rank ) ) : $keys;
+			},
+			10,
+			2
+		);
+	}
 	foreach ( array(
 		$audience => 'string',
 		$rank     => 'integer',

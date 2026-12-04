@@ -93,9 +93,9 @@ function card_body( $item_post, $row ) {
 		global $post;
 		$previous_post = $post;
 		$post          = $item_post;
-		// The Post Content template block can re-render the surrounding page.
+		// Template blocks can render other posts, including unpublished items in the admin preview.
 		$skip_template_and_shortcode = static function ( $markup, $block ) {
-			return in_array( $block['blockName'], array( 'core/post-content', 'core/shortcode' ), true ) ? '' : $markup;
+			return in_array( $block['blockName'], array( 'core/post-content', 'core/query', 'core/post-template', 'core/shortcode' ), true ) ? '' : $markup;
 		};
 		add_filter( 'pre_render_block', $skip_template_and_shortcode, 10, 2 );
 		try {

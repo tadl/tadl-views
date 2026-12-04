@@ -152,7 +152,14 @@ try {
 
 // Exercise the public resource field contract even when WP EResources is not installed.
 if ( ! post_type_exists( 'resource' ) ) {
-	register_post_type( 'resource', array( 'public' => true ) );
+	register_post_type(
+		'resource',
+		array(
+			'public'       => true,
+			'show_in_rest' => true,
+			'supports'     => array( 'title', 'editor', 'custom-fields' ),
+		)
+	);
 }
 $meta = array(
 	'type'         => 'string',

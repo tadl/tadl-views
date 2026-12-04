@@ -36,7 +36,7 @@ Add **Excerpt** between the image and button for a short description, or use **B
 
 For **WordPress content**, choose **Body** under **Fields → Add field**. Move it to where you want the full description to appear. Open the **Body** settings and choose **Text alignment → Center** to center the text.
 
-Body keeps formatting such as paragraphs, links and lists. Embedded shortcodes are omitted. To include a provider button, add **Destination URL** as its own field.
+Body keeps formatting such as paragraphs, links and lists. It omits Query Loop blocks, Post Content blocks and embedded shortcodes. To include a provider button, add **Destination URL** as its own field.
 
 ## Show the next three featured events
 
