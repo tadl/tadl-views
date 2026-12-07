@@ -56,6 +56,38 @@ ul.tadl-views {
 	margin-inline: auto;
 }
 
+.tadl-views__image-link {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	min-width: 24px;
+	min-height: 24px;
+}
+
+.tadl-views__image-link:has(> .tadl-views__image--original) {
+	margin-inline: auto;
+}
+
+.tadl-views__field > .tadl-views__title[href],
+.tadl-views__field > .tadl-views__link {
+	display: inline-block;
+	min-width: 24px;
+	min-height: 24px;
+	text-decoration: underline;
+}
+
+.tadl-views a:focus-visible {
+	outline: 2px solid #1d2327;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px #fff;
+}
+
+@media (forced-colors: active) {
+	.tadl-views a:focus-visible {
+		outline-color: Highlight;
+	}
+}
+
 .tadl-views .tadl-views__field,
 .tadl-views .tadl-views__item p:not(:where(.tadl-views__body p)) {
 	margin: .4em 0 0;
@@ -107,6 +139,12 @@ ul.tadl-views {
 	text-decoration: none;
 }
 
+.tadl-views .tadl-views__button {
+	box-sizing: border-box;
+	min-width: 24px;
+	min-height: 24px;
+}
+
 .tadl-views .tadl-views__button-wrap--full,
 .tadl-views .tadl-views__button-wrap--full > .tadl-views__button {
 	box-sizing: border-box;
@@ -137,12 +175,9 @@ ul.tadl-views {
 
 .tadl-views .tadl-views__button--hover:hover {
 	--tadl-button-active-color: var(--tadl-button-hover-color);
-	opacity: var(--tadl-button-hover-opacity);
-	text-decoration: none;
+	--tadl-button-active-text: var(--tadl-button-hover-text);
 }
 
-.tadl-views .tadl-views__button--custom:focus-visible {
-	outline: 2px solid #1d2327;
-	outline-offset: 2px;
-	box-shadow: 0 0 0 2px #fff;
+.tadl-views .tadl-views__button--hover:hover:not(:focus-visible) {
+	opacity: var(--tadl-button-hover-opacity);
 }

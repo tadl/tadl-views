@@ -3,7 +3,7 @@ Tags: content views, custom post types, events, RSS, JSON
 Requires at least: 6.4
 Requires PHP: 8.1
 Tested up to: 7.1.5
-Stable tag: 0.6.1
+Stable tag: 0.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,11 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 3. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
 
 == Changelog ==
+
+= 0.6.2 =
+* Preserve image alternative text, name item links clearly, and expose card lists to screen readers.
+* Improve keyboard focus, text contrast, and target size for rendered cards.
+* Make term lookup, preview, and changes to ordered fields easier to follow by keyboard and screen reader.
 
 = 0.6.1 =
 * Restrict automatic discovery to public REST metadata and keep nested post queries out of Body cards.

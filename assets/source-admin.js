@@ -19,6 +19,7 @@
 
 	const rows = document.getElementById('tadl-source-extra-rows');
 	const add = document.getElementById('tadl-source-add-field');
+	const status = document.getElementById('tadl-source-field-status');
 	const blank = rows.lastElementChild.cloneNode(true);
 	const limit = Number(add.dataset.limit);
 
@@ -30,6 +31,7 @@
 		rows.append(row);
 		row.querySelector('input[type=text]').focus();
 		updateRows();
+		status.textContent = status.dataset.added;
 	});
 	rows.addEventListener('click', (event) => {
 		if (!event.target.closest('[data-remove-field]')) return;
@@ -38,6 +40,7 @@
 		row.remove();
 		updateRows();
 		(next?.querySelector('input[type=text]') || add).focus();
+		status.textContent = status.dataset.removed;
 	});
 	if (rows.childElementCount > limit) rows.lastElementChild.remove();
 	updateRows();

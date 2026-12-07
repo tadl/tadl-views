@@ -33,7 +33,7 @@ function check( $condition, $message ) {
 global $wpdb;
 $table = 'tadl_views_test_' . bin2hex( random_bytes( 6 ) );
 check(
-	false !== $wpdb->query( $wpdb->prepare( 'CREATE TEMPORARY TABLE %i (caption VARCHAR(100), starts VARCHAR(24))', $table ) ),
+	false !== $wpdb->query( $wpdb->prepare( 'CREATE TEMPORARY TABLE %i (caption VARCHAR(100), starts VARCHAR(24), description VARCHAR(100))', $table ) ),
 	'Could not create a connection-local test table.'
 );
 
@@ -44,8 +44,9 @@ add_filter(
 			'label'          => 'Program directory',
 			'table'          => $table,
 			'columns'        => array(
-				'title' => 'caption',
-				'date'  => 'starts',
+				'title'     => 'caption',
+				'date'      => 'starts',
+				'image_alt' => 'description',
 			),
 			'display_fields' => array(
 				'program' => array(
@@ -85,11 +86,13 @@ $programs = array(
 	'Beacon'  => '2026-04-01',
 );
 foreach ( $programs as $caption => $starts ) {
-	check( false !== $wpdb->insert( $table, compact( 'caption', 'starts' ) ), 'Could not insert fixture.' );
+	$description = 'Beacon' === $caption ? 'Lighthouse on a headland' : '';
+	check( false !== $wpdb->insert( $table, compact( 'caption', 'starts', 'description' ) ), 'Could not insert fixture.' );
 }
 $items = \TADL\Views\database_items( 'programs', 2, 'date', 'DESC' );
 check( array_column( $items, 'title' ) === array( 'Beacon', 'Cedar' ), 'Date sort, title tie-break and limit should select two rows.' );
 check( '2026-04-01' === $items[0]['date'] && '' === $items[0]['url'], 'Mapped dates and absent optional fields should normalize.' );
+check( 'Lighthouse on a headland' === $items[0]['image_alt'] && '' === $items[1]['image_alt'], 'Mapped image descriptions should distinguish informative and decorative images.' );
 check( array( 'program' => 'Beacon' ) === $items[0]['fields'], 'Map only explicitly configured display columns.' );
 check( array( 'program' => 'Program name' ) === \TADL\Views\external_display_fields( 'db-programs' ), 'The view builder should offer the configured label.' );
 check( is_wp_error( \TADL\Views\database_items( 'unknown', 3, 'title', 'ASC' ) ), 'An unregistered source should fail.' );

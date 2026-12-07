@@ -155,9 +155,20 @@ function settings_box( $view ) {
 		?>
 		<tr data-group="term">
 			<th scope="row"><label for="tadl-view-term_slug"><?php esc_html_e( 'Term slug', 'wp-views' ); ?></label></th>
-			<td><input type="text" id="tadl-view-term_slug" name="tadl_view_settings[term_slug]" list="tadl-view-terms" value="<?php echo esc_attr( $settings['term_slug'] ); ?>" autocomplete="off" aria-describedby="tadl-view-term-help">
-				<datalist id="tadl-view-terms"></datalist>
-				<p class="description" id="tadl-view-term-help"><?php esc_html_e( 'Type to find a term, or enter its slug.', 'wp-views' ); ?></p>
+			<td><input type="text" id="tadl-view-term_slug" name="tadl_view_settings[term_slug]" value="<?php echo esc_attr( $settings['term_slug'] ); ?>" autocomplete="off" aria-describedby="tadl-view-term-help">
+				<button type="button" class="button hide-if-no-js" id="tadl-view-find-terms"><?php esc_html_e( 'Find terms', 'wp-views' ); ?></button>
+				<p class="description" id="tadl-view-term-help"><?php esc_html_e( 'Enter the slug directly, or enter part of the term’s name and choose Find terms.', 'wp-views' ); ?></p>
+				<p id="tadl-view-term-results" hidden>
+					<label for="tadl-view-terms"><?php esc_html_e( 'Matching terms', 'wp-views' ); ?></label><br>
+					<select id="tadl-view-terms"></select>
+					<button type="button" class="button" id="tadl-view-use-term"><?php esc_html_e( 'Use selected term', 'wp-views' ); ?></button>
+				</p>
+				<p role="status" class="description" id="tadl-view-term-status"
+					data-loading="<?php esc_attr_e( 'Finding terms…', 'wp-views' ); ?>"
+					data-done="<?php esc_attr_e( 'Matching terms are available.', 'wp-views' ); ?>"
+					data-selected="<?php esc_attr_e( 'Term selected.', 'wp-views' ); ?>"
+					data-empty="<?php esc_attr_e( 'No matching terms. Try another search.', 'wp-views' ); ?>"
+					data-error="<?php esc_attr_e( 'Could not find terms. You can enter the slug directly.', 'wp-views' ); ?>"></p>
 			</td>
 		</tr>
 		<?php

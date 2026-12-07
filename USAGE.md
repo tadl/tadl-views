@@ -9,7 +9,7 @@ Download the release ZIP from the [WP Views catalog page](https://wordpress.tool
 ## Create and embed a view
 
 1. Open **Views → Add New View** and give the view a descriptive title.
-2. Under **Source**, choose **WordPress content** for posts, pages or a public content type added by another plugin. Choose the **Content type**. To narrow results, choose a **Taxonomy** and type in **Term slug** to find the term you want.
+2. Under **Source**, choose **WordPress content** for posts, pages or a public content type added by another plugin. Choose the **Content type**. To narrow results, choose a **Taxonomy** and enter its **Term slug**. You can also enter part of the name, choose **Find terms**, pick a result, and choose **Use selected term**.
 3. Set the order and item count. Choose **List** or **Grid**. For a grid, choose **Grid columns** (1–6). **Items to show** sets the total, so 9 items in 3 columns fill 3 rows on desktop. A grid uses at most 2 columns on tablets and 1 on phones.
 4. Under **Fields**, add the pieces you want each result to display. Use **Move up** and **Move down** to change their order within each card, or **Remove** to leave a field out.
 5. Choose **Preview changes** to check the current settings before saving. When you're ready for visitors to see the view, select **Publish**.
@@ -37,6 +37,15 @@ Add **Excerpt** between the image and button for a short description, or use **B
 For **WordPress content**, choose **Body** under **Fields → Add field**. Move it to where you want the full description to appear. Open the **Body** settings and choose **Text alignment → Center** to center the text.
 
 Body keeps formatting such as paragraphs, links and lists. It omits Query Loop blocks, Post Content blocks and embedded shortcodes. To include a provider button, add **Destination URL** as its own field.
+
+### Check the embedded view
+
+Add alternative text in the Media Library for informative featured images. If you use the first image in the body as a fallback, add its alternative text in the post. For JSON and database sources, map the image description. For feeds that supply only an image URL, use informative images only when the surrounding content provides the same information.
+
+Use link captions that describe where a visitor will go. WP Views includes the item title in the accessible name when a native link or button uses a different caption. In custom buttons, the preview uses a readable text color when the configured colors have insufficient contrast and keeps an unsafe hover fade opaque.
+
+Check the published page with your theme in place. Tab through the links, confirm the focus indicator stays visible, and enlarge the page to check that the cards still fit. Include any Body content and Shortcodes Ultimate buttons in this check.
+
 
 ## Show the next three featured events
 

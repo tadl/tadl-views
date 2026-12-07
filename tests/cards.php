@@ -83,15 +83,14 @@ try {
 	$item = array(
 		'title'       => $page->post_title,
 		'url'         => get_permalink( $page ),
-		'image'       => card_image( $page, $options ),
 		'field_label' => 'Button',
 		'field_value' => $button,
-	);
+	) + card_image( $page, $options );
 	check( home_url( '/images/first.png' ) === $item['image'], 'Use the first content image as a fallback.' );
-	check( '' === card_image( $page, array_merge( $options, array( 'content_image' => false ) ) ), 'Content image fallback is opt-in.' );
+	check( '' === card_image( $page, array_merge( $options, array( 'content_image' => false ) ) )['image'], 'Content image fallback is opt-in.' );
 	$html = render_items( array( $item ), $options );
 	check( ! str_contains( $html, 'class="tadl-views__title"' ) && ! str_contains( $html, 'Button: ' ), 'Hide title and field label.' );
-	check( str_contains( $html, 'alt="Card image fixture"' ) && str_contains( $html, 'tadl-views__image--original' ), 'Label the linked image and preserve its aspect ratio.' );
+	check( str_contains( $html, 'role="list"' ) && str_contains( $html, 'alt="First"' ) && str_contains( $html, 'aria-label="Card image fixture"' ) && str_contains( $html, 'tadl-views__image--original' ), 'Preserve list semantics, authored alt text, the linked destination name and image aspect ratio.' );
 	check( str_contains( $html, esc_url( $item['url'] ) ) && str_contains( $html, 'href="https://example.org/directory"' ), 'Image and button links use different destinations.' );
 	$page_view = defaults(
 		array(
@@ -105,6 +104,7 @@ try {
 	check( get_permalink( $id ) === image_destination( $page_view ), 'A page image without a separate title should link to its page.' );
 	$page_view['fields'][] = array( 'key' => 'title' );
 	check( null === image_destination( $page_view ), 'An ordinary page with a visible title should keep its logo unlinked by default.' );
+	check( str_contains( render_settings( 0, $page_view ), 'alt="First"' ), 'A visible title must not hide informative image alternatives.' );
 	$grid = array_merge( $options, array( 'layout' => 'grid' ) );
 	unset( $grid['grid_columns'] );
 	check( str_contains( render_items( array( $item ), $grid ), '--tadl-views-columns:3"' ), 'Existing grids should still have three columns.' );
@@ -207,7 +207,11 @@ try {
 	check( null === image_destination( $view ), 'A missing provider URL should leave the logo unlinked.' );
 	$image_only           = $view;
 	$image_only['fields'] = array( array( 'key' => 'image' ) );
-	check( str_contains( render_settings( 0, $image_only ), 'alt="Sample atlas"' ), 'A logo without a title field or link should still identify its resource.' );
+	check( str_contains( render_settings( 0, $image_only ), 'alt="Atlas"' ), 'An image-only card should retain the authored text alternative.' );
+	$image_only['fields'][0]['image_link'] = 'item';
+	wp_update_post( array( 'ID' => $resource, 'post_content' => '<img src="/atlas.png" alt="">' ) );
+	$html = render_settings( 0, $image_only );
+	check( str_contains( $html, 'alt=""' ) && str_contains( $html, 'aria-label="Sample atlas"' ), 'An explicitly decorative image still needs a name for its link.' );
 
 	$view['fields'][0]['image_link'] = 'item';
 	check( get_permalink( $resource ) === image_destination( $view ), 'The explicit item link should work alongside a title.' );

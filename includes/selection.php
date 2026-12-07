@@ -153,7 +153,17 @@ function selection_fields( $settings, $view_id ) {
 				<p id="tadl-view-find-matches" hidden><label for="tadl-view-matches"><?php esc_html_e( 'Matching titles', 'wp-views' ); ?></label><br>
 					<select id="tadl-view-matches"></select>
 					<button type="button" class="button" id="tadl-view-pick"><?php esc_html_e( 'Add to selection', 'wp-views' ); ?></button></p>
-				<p role="status" class="description" id="tadl-view-find-status" data-empty="<?php esc_attr_e( 'No matching titles.', 'wp-views' ); ?>" data-error="<?php esc_attr_e( 'Search is unavailable. You can enter IDs above.', 'wp-views' ); ?>" data-reversed="<?php esc_attr_e( 'Reversed the display order.', 'wp-views' ); ?>"></p>
+				<p role="status" class="description" id="tadl-view-find-status"
+					data-loading="<?php esc_attr_e( 'Finding matching titles…', 'wp-views' ); ?>"
+					data-done="<?php esc_attr_e( 'Matching titles are available.', 'wp-views' ); ?>"
+					data-empty="<?php esc_attr_e( 'No matching titles.', 'wp-views' ); ?>"
+					data-error="<?php esc_attr_e( 'Search is unavailable. You can enter IDs above.', 'wp-views' ); ?>"
+					data-reversed="<?php esc_attr_e( 'Reversed the display order.', 'wp-views' ); ?>"
+					data-arranged="<?php esc_attr_e( 'The hand-picked order is ready.', 'wp-views' ); ?>"
+					data-added="<?php /* translators: %s: selected item's title or ID. */ esc_attr_e( 'Added %s to the selection.', 'wp-views' ); ?>"
+					data-existing="<?php /* translators: %s: selected item's title or ID. */ esc_attr_e( '%s is already selected.', 'wp-views' ); ?>"
+					data-removed="<?php /* translators: %s: selected item's title or ID. */ esc_attr_e( 'Removed %s from the selection.', 'wp-views' ); ?>"
+					data-moved="<?php /* translators: 1: selected item's title or ID, 2: position in the list. */ esc_attr_e( '%1$s is now item %2$d.', 'wp-views' ); ?>"></p>
 				<div id="tadl-view-pick-order" hidden>
 					<label for="tadl-view-picks"><?php esc_html_e( 'Display order', 'wp-views' ); ?></label><br>
 					<select id="tadl-view-picks" size="5" class="widefat"></select>

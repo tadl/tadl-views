@@ -24,6 +24,42 @@ function card_scalar( $item, $key ) {
 	return is_scalar( $value ) ? (string) $value : '';
 }
 
+/** WCAG relative luminance, including the extremes of a translucent button's backdrop. */
+function button_luminance( $color, $opacity = 1, $backdrop = 0 ) {
+	$channels = sscanf( $color, '#%2x%2x%2x' );
+	$linear   = array_map(
+		static function ( $channel ) use ( $opacity, $backdrop ) {
+			$value = $opacity * ( $channel / 255 ) + ( 1 - $opacity ) * $backdrop;
+			return $value <= 0.04045 ? $value / 12.92 : ( ( $value + 0.055 ) / 1.055 ) ** 2.4;
+		},
+		$channels
+	);
+	return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+}
+
+function button_text_color( $text, $background ) {
+	$foreground = button_luminance( $text ) + 0.05;
+	$fill       = button_luminance( $background ) + 0.05;
+	if ( max( $foreground, $fill ) / min( $foreground, $fill ) >= 4.5 ) {
+		return $text;
+	}
+	return $fill / 0.05 >= 1.05 / $fill ? '#000000' : '#ffffff';
+}
+
+function button_hover_opacity( $text, $background, $opacity ) {
+	if ( 100 === $opacity ) {
+		return $opacity;
+	}
+	$alpha = $opacity / 100;
+	// A theme can place the button on any background. Preserve fading only when
+	// the darkest possible light color contrasts with the lightest dark color.
+	$contrast = max(
+		( button_luminance( $text, $alpha ) + 0.05 ) / ( button_luminance( $background, $alpha, 1 ) + 0.05 ),
+		( button_luminance( $background, $alpha ) + 0.05 ) / ( button_luminance( $text, $alpha, 1 ) + 0.05 )
+	);
+	return $contrast >= 4.5 ? $opacity : 100;
+}
+
 function card_link( $value, $row, $item, $title ) {
 	$url = item_url( $value );
 	if ( '' === $url ) {
@@ -32,6 +68,12 @@ function card_link( $value, $row, $item, $title ) {
 	$text = card_scalar( $item, $row['link_text_field'] ?? '' );
 	if ( '' === trim( $text ) ) {
 		$text = '' === $row['link_text'] ? $title : $row['link_text'];
+	}
+	$text = trim( $text );
+	$name = '';
+	if ( $text !== $title ) {
+		/* translators: 1: visible link text, 2: title of the item linked to. */
+		$name = ' aria-label="' . esc_attr( sprintf( __( '%1$s: %2$s', 'wp-views' ), $text, $title ) ) . '"';
 	}
 	$url  = esc_url( $url, array( 'http', 'https' ) );
 	$text = esc_html( $text );
@@ -42,18 +84,22 @@ function card_link( $value, $row, $item, $title ) {
 		if ( 'custom' === $row['button_style'] ) {
 			$class     .= ' tadl-views__button--custom';
 			$background = $row['button_background'];
+			$foreground = button_text_color( $row['button_text_color'], $background );
 			$hover_css  = '';
 			if ( '' !== $row['button_hover_background'] || 100 !== $row['button_hover_opacity'] ) {
 				$class     .= ' tadl-views__button--hover';
 				$hover      = '' !== $row['button_hover_background'] ? $row['button_hover_background'] : $background;
-				$hover_css  = sprintf( ';--tadl-button-hover-color:%s;--tadl-button-hover-opacity:%d%%', $hover, $row['button_hover_opacity'] );
+				$hover_text = button_text_color( $row['button_text_color'], $hover );
+				$opacity    = button_hover_opacity( $hover_text, $hover, $row['button_hover_opacity'] );
+				$hover_css  = sprintf( ';--tadl-button-hover-color:%s;--tadl-button-hover-text:%s;--tadl-button-hover-opacity:%d%%', $hover, $hover_text, $opacity );
 				$background = 'var(--tadl-button-active-color,' . $background . ')';
+				$foreground = 'var(--tadl-button-active-text,' . $foreground . ')';
 			}
 			// card_field_row() restricts style inputs to six-digit colors and bounded integers.
 			$css   = sprintf(
-				'background-color:%s;color:%s;border:%dpx solid %s;border-radius:%dpx;font-size:%dpx;line-height:%dpx;padding:%dpx %dpx',
+				'background-color:%s;color:%s;border:%dpx solid %s;border-radius:%dpx;font-size:%dpx;line-height:max(1.5em,%dpx);padding:%dpx min(%dpx,15%%)',
 				$background,
-				$row['button_text_color'],
+				$foreground,
 				$row['button_border_width'],
 				$row['button_border_color'],
 				$row['button_radius'],
@@ -64,9 +110,9 @@ function card_link( $value, $row, $item, $title ) {
 			);
 			$style = ' style="' . esc_attr( $css . $hover_css ) . '"';
 		}
-		return '<div class="wp-block-button tadl-views__button-wrap tadl-views__button-wrap--' . esc_attr( $placement ) . '"><a class="' . esc_attr( $class ) . '" href="' . $url . '"' . $style . '>' . $text . '</a></div>';
+		return '<div class="wp-block-button tadl-views__button-wrap tadl-views__button-wrap--' . esc_attr( $placement ) . '"><a class="' . esc_attr( $class ) . '" href="' . $url . '"' . $name . $style . '>' . $text . '</a></div>';
 	}
-	return '<a class="tadl-views__link" href="' . $url . '">' . $text . '</a>';
+	return '<a class="tadl-views__link" href="' . $url . '"' . $name . '>' . $text . '</a>';
 }
 
 function card_terms( $post, $taxonomy ) {
@@ -149,9 +195,13 @@ function card_field_html( $item, $row, $settings, $title, $show_title ) {
 			}
 			$link   = esc_url( card_image_link( $item, $row['image_link'], $show_title ), array( 'http', 'https' ) );
 			$class  = 'original' === $settings['image_format'] ? ' tadl-views__image--original' : '';
-			$alt    = '' !== $link || ! $show_title ? $title : '';
+			$alt    = $item['image_alt'] ?? ( '' !== $link || ! $show_title ? $title : '' );
+			$name   = '';
+			if ( '' !== $link ) {
+				$name = ' aria-label="' . esc_attr( $title ) . '"';
+			}
 			$markup = '<img class="tadl-views__image' . $class . '" src="' . $image . '" alt="' . esc_attr( $alt ) . '" loading="lazy" decoding="async" />';
-			return '' === $link ? $markup : '<a href="' . $link . '">' . $markup . '</a>';
+			return '' === $link ? $markup : '<a class="tadl-views__image-link" href="' . $link . '"' . $name . '>' . $markup . '</a>';
 		case 'excerpt':
 			$excerpt = wp_trim_words( wp_strip_all_tags( $item['excerpt'] ?? '' ), 36, '…' );
 			return '' !== $excerpt ? '<p class="tadl-views__excerpt">' . esc_html( $excerpt ) . '</p>' : '';
@@ -188,9 +238,6 @@ function card_field_html( $item, $row, $settings, $title, $show_title ) {
 }
 
 function render_items( $items, $settings, $rows = null ) {
-	if ( empty( $items ) ) {
-		return '<p class="tadl-views-empty">' . esc_html__( 'No matching content.', 'wp-views' ) . '</p>';
-	}
 	$rows       = $rows ?? view_fields( $settings );
 	$show_title = in_array( 'title', array_column( $rows, 'key' ), true );
 	$columns    = 'grid' === $settings['layout'] ? sprintf( ' style="--tadl-views-columns:%d"', grid_columns( $settings['grid_columns'] ?? 3 ) ) : '';
@@ -199,18 +246,24 @@ function render_items( $items, $settings, $rows = null ) {
 		&& 'image' === $rows[0]['key'] && 'button' === $rows[1]['format'] ) {
 		$classes .= ' tadl-views--logo-buttons';
 	}
-	$html = '<ul class="' . esc_attr( $classes ) . '"' . $columns . '>';
+	$html = '';
 	foreach ( $items as $item ) {
 		$title = '' !== (string) $item['title'] ? $item['title'] : __( 'Untitled', 'wp-views' );
-		$html .= '<li class="tadl-views__item">';
+		$fields = '';
 		foreach ( $rows as $row ) {
 			$content = card_field_html( $item, $row, $settings, $title, $show_title );
 			if ( '' !== $content ) {
 				$label = '' === $row['label'] ? '' : '<span class="tadl-views__label">' . esc_html( $row['label'] . ': ' ) . '</span>';
-				$html .= '<div class="tadl-views__field">' . $label . $content . '</div>';
+				$fields .= '<div class="tadl-views__field">' . $label . $content . '</div>';
 			}
 		}
-		$html .= '</li>';
+		if ( '' !== $fields ) {
+			$html .= '<li class="tadl-views__item">' . $fields . '</li>';
+		}
 	}
-	return $html . '</ul>';
+	if ( '' === $html ) {
+		return '<p class="tadl-views-empty">' . esc_html__( 'No matching content.', 'wp-views' ) . '</p>';
+	}
+	// Safari can omit CSS-styled lists from the accessibility tree.
+	return '<ul role="list" class="' . esc_attr( $classes ) . '"' . $columns . '>' . $html . '</ul>';
 }

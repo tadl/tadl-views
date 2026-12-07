@@ -155,6 +155,7 @@ try {
 	$html       = do_shortcode( $shortcode );
 	in_order( $html, array( $label, '2020/03/02', $title, 'Provider', 'Visit collection', 'A description for visitors.' ) );
 	check( str_contains( $html, 'href="' . $provider . '"' ), 'The provider link should point directly to the selected field.' );
+	check( str_contains( $html, 'aria-label="Visit collection: ' . $title . '"' ), 'Generic captions should include the item title in the accessible name.' );
 
 	$settings['fields'][3]['format']          = 'button';
 	$settings['fields'][3]['link_text_field'] = 'title';
@@ -184,20 +185,25 @@ try {
 	);
 	update_post_meta( $view_id, META_KEY, $settings );
 	$html = do_shortcode( $shortcode );
-	foreach ( array( 'tadl-views__button-wrap--full', 'background-color:#123abc', 'color:#ffffff', 'border:1px solid #102030', 'border-radius:0px', 'font-size:18px', 'line-height:32px', 'padding:0px 12px' ) as $style ) {
+	foreach ( array( 'tadl-views__button-wrap--full', 'background-color:#123abc', 'color:#ffffff', 'border:1px solid #102030', 'border-radius:0px', 'font-size:18px', 'line-height:max(1.5em,32px)', 'padding:0px min(12px,15%)' ) as $style ) {
 		check( str_contains( $html, $style ), 'Missing configured button style: ' . $style );
 	}
 	$settings['fields'][3]['button_hover_background'] = '#123456';
 	$settings['fields'][3]['button_hover_opacity']    = '70';
 	update_post_meta( $view_id, META_KEY, $settings );
 	$html = do_shortcode( $shortcode );
-	check( str_contains( $html, 'tadl-views__button--hover' ) && str_contains( $html, '--tadl-button-hover-color:#123456;--tadl-button-hover-opacity:70%' ), 'Custom hover values should survive saving and rendering.' );
+	check( str_contains( $html, 'tadl-views__button--hover' ) && str_contains( $html, '--tadl-button-hover-color:#123456;--tadl-button-hover-text:#ffffff;--tadl-button-hover-opacity:100%' ), 'Hover fades without sufficient text contrast should render opaque.' );
+	$settings['fields'][3]['button_background'] = '#eeeeee';
+	$settings['fields'][3]['button_hover_opacity'] = '98';
+	update_post_meta( $view_id, META_KEY, $settings );
+	$html = do_shortcode( $shortcode );
+	check( str_contains( $html, 'color:var(--tadl-button-active-text,#000000)' ) && str_contains( $html, '--tadl-button-hover-text:#ffffff;--tadl-button-hover-opacity:98%' ), 'Use a readable text fallback and preserve accessible hover fades.' );
 	$settings['fields'][3]['button_background'] = '#ffffff;background-image:url(https://example.org/unwanted)';
 	$settings['fields'][3]['button_radius']     = '-7';
 	$settings['fields'][3]['button_padding_x']  = '1.4e2';
 	update_post_meta( $view_id, META_KEY, $settings );
 	$html = do_shortcode( $shortcode );
-	check( ! str_contains( $html, 'unwanted' ) && str_contains( $html, 'border-radius:4px' ) && str_contains( $html, 'padding:0px 16px' ), 'Allow only supported colors and numeric ranges in styles.' );
+	check( ! str_contains( $html, 'unwanted' ) && str_contains( $html, 'border-radius:4px' ) && str_contains( $html, 'padding:0px min(16px,15%)' ), 'Allow only supported colors and numeric ranges in styles.' );
 
 	$settings['fields'][3]['link_text_field'] = 'meta:_edit_lock';
 	update_post_meta( $view_id, META_KEY, $settings );

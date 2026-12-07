@@ -112,11 +112,12 @@ function item_url( $value ) {
 
 function normalize_item( $row ) {
 	return array(
-		'title'   => item_text( $row['title'] ?? '', 250 ),
-		'url'     => item_url( $row['url'] ?? '' ),
-		'excerpt' => item_text( $row['excerpt'] ?? '', 500 ),
-		'date'    => item_text( $row['date'] ?? '', 80 ),
-		'image'   => item_url( $row['image'] ?? '' ),
+		'title'     => item_text( $row['title'] ?? '', 250 ),
+		'url'       => item_url( $row['url'] ?? '' ),
+		'excerpt'   => item_text( $row['excerpt'] ?? '', 500 ),
+		'date'      => item_text( $row['date'] ?? '', 80 ),
+		'image'     => item_url( $row['image'] ?? '' ),
+		'image_alt' => is_string( $row['image_alt'] ?? null ) ? item_text( $row['image_alt'], 1000 ) : null,
 	);
 }
 

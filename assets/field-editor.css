@@ -51,6 +51,37 @@
 	margin-inline-start: .25rem;
 }
 
+#tadl-view-options :is(input, select, button, summary),
+#tadl-view-source-settings :is(input, select, button),
+#tadl-view-preview-button {
+	max-width: 100%;
+	scroll-margin-block-start: 54px;
+}
+
+#tadl-view-source-settings fieldset {
+	min-inline-size: 0;
+}
+
+#tadl-view-source-settings code {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+#tadl-view-options :is(button, summary) {
+	min-width: 24px;
+	min-height: 24px;
+}
+
+#tadl-view-options :is(button, summary):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+#tadl-view-options [aria-disabled="true"],
+#tadl-view-preview-button[aria-disabled="true"] {
+	cursor: progress;
+}
+
 .tadl-field-options {
 	border-top: 1px solid #dcdcde;
 	padding: .65rem;

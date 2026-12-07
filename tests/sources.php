@@ -37,7 +37,7 @@ $config     = array(
 		'excerpt' => 'summary',
 	),
 );
-$body       = '{"data":{"records":[{"name":"Science &amp; art","links":["https://example.org/programs"],"summary":"<p>All ages</p>"},{"name":"Second"},{"other":"No title"}]}}';
+$body       = '{"data":{"records":[{"name":"Science &amp; art","links":["https://example.org/programs"],"summary":"<p>All ages</p>","image":{"alt":"A leaf and a beaker"}},{"name":"Second","image":{"alt":""}},{"other":"No title"}]}}';
 $extra_form = array(
 	'kind'        => 'json',
 	'url'         => $config['url'],
@@ -76,6 +76,10 @@ $rows = \TADL\Views\json_items( $body, $config );
 check( array_column( $rows, 'title' ) === array( 'Science & art', 'Second' ), 'Map nested JSON and skip rows missing a title.' );
 check( 'All ages' === $rows[0]['excerpt'] && 'https://example.org/programs' === $rows[0]['url'], 'Map plain text and array indices.' );
 check( '' === $rows[1]['url'], 'Optional fields can be absent.' );
+check( null === $rows[0]['image_alt'], 'Keep image descriptions unset for legacy mappings.' );
+$config['fields']['image_alt'] = 'image.alt';
+$rows = \TADL\Views\json_items( $body, $config );
+check( 'A leaf and a beaker' === $rows[0]['image_alt'] && '' === $rows[1]['image_alt'], 'Keep both authored and explicitly empty alternatives mapped from JSON.' );
 check( array() === \TADL\Views\json_items( '{"data":{"records":[]}}', $config ), 'An empty array is a valid source.' );
 foreach ( array( '{}', '{', '{"data":{"records":{}}}', '{"data":{"records":[{"bad":"mapping"}]}}' ) as $invalid ) {
 	check( is_wp_error( \TADL\Views\json_items( $invalid, $config ) ), 'Invalid lists and missing required mappings should be reported.' );

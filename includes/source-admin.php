@@ -65,9 +65,11 @@ function register_source_post_type() {
 
 function add_source_box( $post ) {
 	add_meta_box( 'tadl-view-source-settings', __( 'Source settings', 'wp-views' ), __NAMESPACE__ . '\\render_source_box', $post->post_type );
+	$plugin_file = dirname( __DIR__ ) . '/wp-views.php';
+	wp_enqueue_style( 'tadl-views-field-editor', plugins_url( 'assets/field-editor.css', $plugin_file ), array(), WP_VIEWS_VERSION );
 	wp_enqueue_script(
 		'tadl-view-source-editor',
-		plugins_url( 'assets/source-admin.js', dirname( __DIR__ ) . '/wp-views.php' ),
+		plugins_url( 'assets/source-admin.js', $plugin_file ),
 		array(),
 		WP_VIEWS_VERSION,
 		true
@@ -76,11 +78,12 @@ function add_source_box( $post ) {
 
 function source_field_labels() {
 	return array(
-		'title'   => __( 'Title field', 'wp-views' ),
-		'url'     => __( 'Link field', 'wp-views' ),
-		'excerpt' => __( 'Excerpt field', 'wp-views' ),
-		'date'    => __( 'Date field', 'wp-views' ),
-		'image'   => __( 'Image field', 'wp-views' ),
+		'title'     => __( 'Title field', 'wp-views' ),
+		'url'       => __( 'Link field', 'wp-views' ),
+		'excerpt'   => __( 'Excerpt field', 'wp-views' ),
+		'date'      => __( 'Date field', 'wp-views' ),
+		'image'     => __( 'Image field', 'wp-views' ),
+		'image_alt' => __( 'Image alternative text field', 'wp-views' ),
 	);
 }
 
@@ -88,11 +91,12 @@ function render_source_box( $post ) {
 	$config   = get_post_meta( $post->ID, '_tadl_view_source', true );
 	$kind     = $config['kind'] ?? 'json';
 	$examples = array(
-		'title'   => 'name',
-		'url'     => 'link',
-		'excerpt' => 'description',
-		'date'    => 'start_date',
-		'image'   => 'image.url',
+		'title'     => 'name',
+		'url'       => 'link',
+		'excerpt'   => 'description',
+		'date'      => 'start_date',
+		'image'     => 'image.url',
+		'image_alt' => 'image.alt',
 	);
 	wp_nonce_field( 'tadl_save_source_' . $post->ID, 'tadl_source_nonce' );
 	?>
@@ -105,7 +109,7 @@ function render_source_box( $post ) {
 	</p>
 	<p>
 		<label for="tadl-source-url"><strong><?php esc_html_e( 'Endpoint URL', 'wp-views' ); ?></strong></label><br>
-		<input type="url" id="tadl-source-url" name="tadl_source[url]" class="large-text code" aria-describedby="tadl-source-url-help" required placeholder="https://example.org/events" value="<?php echo esc_attr( $config['url'] ?? '' ); ?>">
+		<input type="url" id="tadl-source-url" name="tadl_source[url]" class="large-text code" aria-describedby="tadl-source-url-help" required pattern="https://.+" placeholder="https://example.org/events" value="<?php echo esc_attr( $config['url'] ?? '' ); ?>">
 		<span class="description" id="tadl-source-url-help"><?php esc_html_e( 'Use a public HTTPS address that can be read anonymously. Publish the source to make it available when editing a view.', 'wp-views' ); ?></span>
 	</p>
 	<fieldset id="tadl-source-mapping">
@@ -136,6 +140,9 @@ function render_source_box( $post ) {
 			?>
 			</div>
 			<button type="button" class="button hide-if-no-js" id="tadl-source-add-field" data-limit="<?php echo esc_attr( MAX_SOURCE_FIELDS ); ?>"><?php esc_html_e( 'Add another field', 'wp-views' ); ?></button>
+			<p role="status" class="description" id="tadl-source-field-status"
+				data-added="<?php esc_attr_e( 'Added an additional display field.', 'wp-views' ); ?>"
+				data-removed="<?php esc_attr_e( 'Removed the additional display field.', 'wp-views' ); ?>"></p>
 		</fieldset>
 	</fieldset>
 	<?php
@@ -151,7 +158,7 @@ function source_display_row( $id = '', $field = array() ) {
 		<label><?php esc_html_e( 'JSON path', 'wp-views' ); ?>
 			<input type="text" class="code" maxlength="200" name="tadl_source[extra_path][]" value="<?php echo esc_attr( $field['path'] ?? '' ); ?>" placeholder="details.audience">
 		</label>
-		<button type="button" class="button-link-delete hide-if-no-js" data-remove-field><?php esc_html_e( 'Remove', 'wp-views' ); ?></button>
+		<button type="button" class="button button-link-delete hide-if-no-js" data-remove-field><?php esc_html_e( 'Remove field', 'wp-views' ); ?></button>
 	</p>
 	<?php
 }

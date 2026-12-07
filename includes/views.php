@@ -312,13 +312,12 @@ function native_items( $settings, $rows = null ) {
 		}
 		$items[] = array(
 			'post'        => $post,
-			'title'       => get_the_title( $post ),
+			'title'       => trim( html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ),
 			'url'         => get_permalink( $post ),
-			'image'       => card_image( $post, $settings ),
 			'excerpt'     => $excerpt ? get_the_excerpt( $post ) : '',
 			'field_label' => $page_button ? __( 'Button', 'wp-views' ) : ( $fields[ $display ] ?? '' ),
 			'field_value' => $page_button ? get_post_meta( $post->ID, 'shortcode', true ) : display_field_value( $post, $display, $settings ),
-		);
+		) + card_image( $post, $settings );
 	}
 	return $items;
 }

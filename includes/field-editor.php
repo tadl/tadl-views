@@ -139,6 +139,7 @@ function card_fields_editor( $settings, $catalogs ) {
 							</select>
 						</label>
 						<div data-option="buttonStyle">
+							<p class="description"><?php esc_html_e( 'Enter six-digit hex colors or use the color pickers. The preview applies readable text colors and keeps the button opaque when fading would reduce text contrast.', 'wp-views' ); ?></p>
 							<?php button_style_controls(); ?>
 							<details class="tadl-button-hover">
 								<summary><?php esc_html_e( 'Hover appearance', 'wp-views' ); ?></summary>

@@ -32,10 +32,12 @@
 	}
 
 	function startPicking() {
+		const moveFocus = document.activeElement === arrange;
 		mode.value = 'picked';
 		mode.dispatchEvent(new Event('change', {bubbles: true}));
 		display();
-		(field('pick-order').hidden ? input : selected).focus();
+		if (moveFocus) (field('pick-order').hidden ? input : selected).focus();
+		status.textContent = status.dataset.arranged;
 	}
 
 	function viewSettings() {
@@ -47,6 +49,7 @@
 	}
 
 	async function arrangeMatches() {
+		if (arrange.getAttribute('aria-disabled') === 'true') return;
 		if (input.value.trim()) {
 			startPicking();
 			return;
@@ -60,7 +63,7 @@
 		request.set('view', arrange.dataset.view);
 		request.set('nonce', arrange.dataset.nonce);
 		request.set('result', 'selection');
-		arrange.disabled = true;
+		arrange.setAttribute('aria-disabled', 'true');
 		arrangeStatus.textContent = arrangeStatus.dataset.loading;
 		try {
 			const response = await fetch(window.ajaxurl, {method: 'POST', body: request});
@@ -84,7 +87,7 @@
 		} catch {
 			arrangeStatus.textContent = arrangeStatus.dataset.error;
 		} finally {
-			arrange.disabled = false;
+			arrange.removeAttribute('aria-disabled');
 		}
 	}
 
@@ -116,7 +119,9 @@
 		if (offset) ids.splice(index + offset, 0, id);
 		input.value = ids.join(', ');
 		display(offset ? id : ids[Math.min(index, ids.length - 1)]);
-		selected.focus();
+		(field('pick-order').hidden ? input : selected).focus();
+		const message = offset ? status.dataset.moved.replace('%2$d', String(index + offset + 1)) : status.dataset.removed;
+		status.textContent = message.replace(offset ? '%1$s' : '%s', () => names.get(id) || '#' + id);
 	}
 
 	function clearMatches() {
@@ -126,11 +131,12 @@
 		status.textContent = '';
 	}
 
-	async function findTitles() {
+	async function findTitles(origin) {
 		clearMatches();
 		const query = search.value.trim();
 		if (!query) return;
 		const request = generation;
+		status.textContent = status.dataset.loading;
 		const url = new URL(window.ajaxurl, window.location.href);
 		url.search = new URLSearchParams({action: 'tadl_views_selection', nonce: picker.dataset.nonce, post_type: type.value, search: query});
 		try {
@@ -144,8 +150,8 @@
 				matches.add(new Option(item.title + ' (#' + item.id + ')', item.id));
 			}
 			field('find-matches').hidden = !matches.length;
-			if (matches.length) matches.focus();
-			else status.textContent = status.dataset.empty;
+			status.textContent = matches.length ? status.dataset.done : status.dataset.empty;
+			if (matches.length && document.activeElement === origin) matches.focus();
 		} catch {
 			if (request === generation) status.textContent = status.dataset.error;
 		}
@@ -171,24 +177,26 @@
 		status.textContent = status.dataset.reversed;
 	});
 	field('remove').addEventListener('click', () => changeOrder(0));
-	field('find').addEventListener('click', findTitles);
+	field('find').addEventListener('click', event => findTitles(event.currentTarget));
 	search.addEventListener('input', clearMatches);
 	search.addEventListener('keydown', event => {
 		if (event.key !== 'Enter') return;
 		event.preventDefault();
-		findTitles();
+		findTitles(search);
 	});
 	field('pick').addEventListener('click', () => {
 		if (!matches.value || !input.reportValidity()) return;
 		const ids = currentIds();
-		if (!ids.includes(matches.value) && ids.length >= 250) {
+		const existing = ids.includes(matches.value);
+		if (!existing && ids.length >= 250) {
 			status.textContent = input.dataset.invalid;
 			return;
 		}
-		if (!ids.includes(matches.value)) ids.push(matches.value);
+		if (!existing) ids.push(matches.value);
 		input.value = ids.join(', ');
 		display(matches.value);
 		selected.focus();
+		status.textContent = (existing ? status.dataset.existing : status.dataset.added).replace('%s', () => names.get(matches.value) || '#' + matches.value);
 	});
 	type.addEventListener('change', () => {
 		clearMatches();

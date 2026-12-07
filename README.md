@@ -38,11 +38,12 @@ add_filter(
             'label'   => 'Public programs',
             'table'   => $wpdb->prefix . 'public_programs',
             'columns' => array(
-                'title'   => 'program_name',
-                'url'     => 'public_url',
-                'excerpt' => 'summary',
-                'date'    => 'starts_at',
-                'image'   => 'image_url',
+                'title'     => 'program_name',
+                'url'       => 'public_url',
+                'excerpt'   => 'summary',
+                'date'      => 'starts_at',
+                'image'     => 'image_url',
+                'image_alt' => 'image_description',
             ),
             'display_fields' => array(
                 'audience' => array(
@@ -58,7 +59,7 @@ add_filter(
 
 The example assumes the named table or view already exists. Supply the real identifier for each mapped column. Only `title` is required. The optional `display_fields` array makes additional public columns available to the field picker. Give each field a stable lowercase ID so you can rename its label or change its column without editing saved views. Each source supports up to 24 additional fields.
 
-Use absolute HTTP(S) URLs for links and images, and a date or consistently sortable date-time column for chronological listings. Editors can request 1–50 items, sort by date or title, and choose ascending or descending order. Without a date column, database results sort by title.
+Use absolute HTTP(S) URLs for links and images, and a date or consistently sortable date-time column for chronological listings. Map the optional image_alt column to alternative text for informative images. Editors can request 1–50 items, sort by date or title, and choose ascending or descending order. Without a date column, database results sort by title.
 
 The default connection is the site's WordPress database. For a separate database, pass a configured `wpdb` instance as the source's optional `connection` and use the table or view name on that connection. For example, inside the filter above, set `$sources['public_programs']['connection'] = $programs_db;` after obtaining `$programs_db` from the site's connection setup. Give that account read-only access to the public SQL view and keep credentials in server configuration.
 

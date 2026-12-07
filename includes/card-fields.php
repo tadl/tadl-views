@@ -37,24 +37,29 @@ function field_button( $value ) {
 
 function card_image( $post, $settings ) {
 	if ( ! $settings['show_image'] ) {
-		return '';
+		return array( 'image' => '' );
 	}
 	$size = 'original' === $settings['image_format'] ? 'medium' : 'medium_large';
 	$url  = get_the_post_thumbnail_url( $post, $size );
-	if ( $url || ! $settings['content_image'] ) {
-		return $url ? $url : '';
+	if ( $url ) {
+		$id  = get_post_thumbnail_id( $post );
+		$alt = metadata_exists( 'post', $id, '_wp_attachment_image_alt' ) ? get_post_meta( $id, '_wp_attachment_image_alt', true ) : null;
+		return array( 'image' => $url, 'image_alt' => is_string( $alt ) ? trim( wp_strip_all_tags( $alt ) ) : null );
 	}
-	$tags = new \WP_HTML_Tag_Processor( $post->post_content );
-	while ( $tags->next_tag( 'img' ) ) {
-		$src = $tags->get_attribute( 'src' );
-		if ( is_string( $src ) && '' !== trim( $src ) ) {
-			$url = item_url( \WP_Http::make_absolute_url( $src, get_permalink( $post ) ) );
-			if ( '' !== $url ) {
-				return $url;
+	if ( $settings['content_image'] ) {
+		$tags = new \WP_HTML_Tag_Processor( $post->post_content );
+		while ( $tags->next_tag( 'img' ) ) {
+			$src = $tags->get_attribute( 'src' );
+			if ( is_string( $src ) && '' !== trim( $src ) ) {
+				$url = item_url( \WP_Http::make_absolute_url( $src, get_permalink( $post ) ) );
+				if ( '' !== $url ) {
+					$alt = $tags->get_attribute( 'alt' );
+					return array( 'image' => $url, 'image_alt' => is_string( $alt ) ? trim( $alt ) : null );
+				}
 			}
 		}
 	}
-	return '';
+	return array( 'image' => '' );
 }
 
 const MAX_CARD_FIELDS = 32;

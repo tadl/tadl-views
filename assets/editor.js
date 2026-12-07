@@ -19,7 +19,7 @@
 
 	function clearTerms() {
 		field('term_slug').value = '';
-		document.getElementById('tadl-view-terms').replaceChildren();
+		clearTermMatches();
 	}
 
 	function refresh() {
@@ -48,7 +48,7 @@
 		for (const row of table.querySelectorAll('tr[data-group]')) {
 			if (!row.dataset.group) continue;
 			row.hidden = !visible[row.dataset.group];
-			for (const control of row.querySelectorAll('input, select')) {
+			for (const control of row.querySelectorAll('input, select, button')) {
 				// Keep the chosen column count when a view is switched to a list and saved.
 				control.disabled = row.hidden && row.dataset.group !== 'grid';
 			}
@@ -59,29 +59,41 @@
 	}
 
 	let generation = 0;
-	let timer;
-	function suggestTerms() {
-		clearTimeout(timer);
-		const request = ++generation;
+	const termStatus = field('term-status');
+	const terms = field('terms');
+	const termSearch = field('find-terms');
+	function clearTermMatches() {
+		generation++;
+		field('term-results').hidden = true;
+		terms.replaceChildren();
+		termStatus.textContent = '';
+	}
+
+	async function suggestTerms() {
+		clearTermMatches();
+		const request = generation;
 		const input = field('term_slug');
-		const search = input.value;
 		const taxonomy = field('taxonomy').value;
 		const type = field('post_type').value;
 		if (input.disabled || !taxonomy) return;
-		timer = setTimeout(async () => {
-			const url = new URL(window.ajaxurl, window.location.href);
-			url.search = new URLSearchParams({action: 'tadl_views_terms', nonce: table.dataset.termNonce, post_type: type, taxonomy, search});
-			try {
-				const response = await fetch(url);
-				if (!response.ok || request !== generation) return;
-				const result = await response.json();
-				if (!result.success || request !== generation || taxonomy !== field('taxonomy').value || type !== field('post_type').value) return;
-				const options = Object.entries(result.data).map(([slug, name]) => new Option(name, slug));
-				document.getElementById('tadl-view-terms').replaceChildren(...options);
-			} catch {
-				// The slug field also accepts direct entry when suggestions are unavailable.
+		termStatus.textContent = termStatus.dataset.loading;
+		const url = new URL(window.ajaxurl, window.location.href);
+		url.search = new URLSearchParams({action: 'tadl_views_terms', nonce: table.dataset.termNonce, post_type: type, taxonomy, search: input.value.trim()});
+		try {
+			const response = await fetch(url);
+			if (!response.ok) throw new Error();
+			const result = await response.json();
+			if (request !== generation) return;
+			if (!result.success) throw new Error();
+			for (const [slug, name] of Object.entries(result.data)) {
+				terms.add(new Option(name, slug));
 			}
-		}, 180);
+			field('term-results').hidden = !terms.length;
+			termStatus.textContent = terms.length ? termStatus.dataset.done : termStatus.dataset.empty;
+			if (terms.length && document.activeElement === termSearch) terms.focus();
+		} catch {
+			if (request === generation) termStatus.textContent = termStatus.dataset.error;
+		}
 	}
 
 	field('post_type').addEventListener('change', () => {
@@ -93,7 +105,7 @@
 		refresh();
 	});
 	field('taxonomy').addEventListener('change', () => { clearTerms(); refresh(); });
-	field('source').addEventListener('change', refresh);
+	field('source').addEventListener('change', () => { clearTermMatches(); refresh(); });
 	field('selection').addEventListener('change', refresh);
 	field('picked_limit_mode').addEventListener('change', refresh);
 	field('meta_key').addEventListener('change', refresh);
@@ -101,14 +113,22 @@
 	field('orderby').addEventListener('change', refresh);
 	field('layout').addEventListener('change', refresh);
 	table.addEventListener('tadl-view-fields-change', refresh);
-	field('term_slug').addEventListener('focus', suggestTerms);
-	field('term_slug').addEventListener('input', suggestTerms);
+	termSearch.addEventListener('click', suggestTerms);
+	field('term_slug').addEventListener('input', clearTermMatches);
+	field('use-term').addEventListener('click', () => {
+		const input = field('term_slug');
+		input.value = terms.value;
+		clearTermMatches();
+		input.focus();
+		termStatus.textContent = termStatus.dataset.selected;
+	});
 
 	const previewButton = document.getElementById('tadl-view-preview-button');
 	if (previewButton) {
 		const results = document.getElementById('tadl-view-preview-results');
 		const status = document.getElementById('tadl-view-preview-status');
 		previewButton.addEventListener('click', async () => {
+			if (previewButton.getAttribute('aria-disabled') === 'true') return;
 			for (const field of table.querySelectorAll('input:enabled, select:enabled')) {
 				if (!field.reportValidity()) return;
 			}
@@ -119,7 +139,7 @@
 			for (const [key, value] of new FormData(table.closest('form'))) {
 				if (key.startsWith('tadl_view_settings[')) request.append(key, value);
 			}
-			previewButton.disabled = true;
+			previewButton.setAttribute('aria-disabled', 'true');
 			results.setAttribute('aria-busy', 'true');
 			status.textContent = previewButton.dataset.pending;
 			try {
@@ -136,7 +156,7 @@
 				results.replaceChildren();
 				status.textContent = previewButton.dataset.error;
 			} finally {
-				previewButton.disabled = false;
+				previewButton.removeAttribute('aria-disabled');
 				results.removeAttribute('aria-busy');
 			}
 		});

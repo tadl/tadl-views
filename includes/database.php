@@ -35,7 +35,7 @@ function database_sources() {
 			continue;
 		}
 		foreach ( $columns as $field => $column ) {
-			if ( ! in_array( $field, array( 'title', 'url', 'excerpt', 'date', 'image' ), true ) || ! database_identifier( $column ) ) {
+			if ( ! in_array( $field, array( 'title', 'url', 'excerpt', 'date', 'image', 'image_alt' ), true ) || ! database_identifier( $column ) ) {
 				continue 2;
 			}
 		}
