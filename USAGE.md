@@ -4,6 +4,8 @@ A view is a saved list or grid you can place on more than one page. Each view ha
 
 ## Install WP Views
 
+Install and activate WP Site Versions before installing or updating WP Views. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+
 Download the release ZIP from the [WP Views catalog page](https://wordpress.tools.tadl.org/plugins/wp-views). In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP, select **Install Now**, then **Activate Plugin**.
 
 ## Create and embed a view

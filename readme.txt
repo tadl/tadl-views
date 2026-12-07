@@ -1,9 +1,9 @@
 === WP Views ===
 Tags: content views, custom post types, events, RSS, JSON
-Requires at least: 6.4
+Requires at least: 6.5
 Requires PHP: 8.1
 Tested up to: 7.1.5
-Stable tag: 0.6.2
+Stable tag: 0.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,11 +17,15 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 
 == Installation ==
 
-1. In Plugins > Add New Plugin > Upload Plugin, select the WP Views release ZIP and click Install Now.
-2. Activate WP Views, then open Views > Add New View.
-3. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
+1. Install and activate [WP Site Versions](https://wordpress.tools.tadl.org/plugins/wp-site-versions).
+2. In Plugins > Add New Plugin > Upload Plugin, select the WP Views release ZIP and click Install Now.
+3. Activate WP Views, then open Views > Add New View.
+4. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
 
 == Changelog ==
+
+= 0.6.3 =
+* Require WordPress 6.5 and WP Site Versions.
 
 = 0.6.2 =
 * Preserve image alternative text, name item links clearly, and expose card lists to screen readers.

@@ -65,7 +65,7 @@ The default connection is the site's WordPress database. For a separate database
 
 ## Development
 
-WP Views requires WordPress 6.4 or newer and PHP 8.1 or newer. RSS and Atom sources use the PHP SimpleXML extension. Install and activate the candidate ZIP on a local test site, then run these checks from this checkout. The native query check also exercises The Events Calendar when it is active.
+WP Views requires WordPress 6.5 or newer and PHP 8.1 or newer. RSS and Atom sources use the PHP SimpleXML extension. Install and activate WP Site Versions before activating the candidate ZIP on a local test site. The native query check also exercises The Events Calendar when it is active. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
 
 ```sh
 php tests/native.php /path/to/wordpress/wp-load.php
