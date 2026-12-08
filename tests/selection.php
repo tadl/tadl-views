@@ -28,7 +28,7 @@ function expect( $condition, $message ) {
 }
 
 expect( function_exists( 'TADL\\Views\\selection_ids' ), 'Install and activate the candidate plugin before testing.' );
-require_once WP_PLUGIN_DIR . '/wp-views/includes/editor.php';
+require_once WP_PLUGIN_DIR . '/tadl-views/includes/editor.php';
 expect( selection_ids( " 9, 2\n5 9" ) === array( 9, 2, 5 ), 'Preserve the first occurrence and accept space or comma separators.' );
 foreach ( array( '-5', '1,,2', '1.2', 'a5', '0', (string) PHP_INT_MAX . '0', str_repeat( '1 ', 251 ) ) as $input ) {
 	expect( is_wp_error( selection_ids( $input ) ), 'Malformed and excessive lists must fail.' );

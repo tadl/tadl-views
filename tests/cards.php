@@ -150,7 +150,7 @@ try {
 	wp_delete_post( $id, true );
 }
 
-// Exercise the public resource field contract even when WP EResources is not installed.
+// Exercise the public resource field contract even when TADL EResources is not installed.
 if ( ! post_type_exists( 'resource' ) ) {
 	register_post_type(
 		'resource',

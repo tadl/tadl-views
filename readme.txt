@@ -1,9 +1,9 @@
-=== WP Views ===
+=== TADL Views ===
 Tags: content views, custom post types, events, RSS, JSON
 Requires at least: 6.5
 Requires PHP: 8.1
 Tested up to: 7.2
-Stable tag: 0.6.4
+Stable tag: 0.6.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,22 +13,25 @@ Build reusable lists and grids from WordPress content, feeds, JSON APIs and data
 
 Create a view under Views and embed it in a page with its shortcode. Choose a public content type, hand-pick items, or use an external source. Arrange the fields in each card, format dates and turn a resource's destination URL into a button.
 
-For the usage guide, features and release downloads, visit https://wordpress.tools.tadl.org/plugins/wp-views.
+For the usage guide, features and release downloads, visit https://wordpress.tools.tadl.org/plugins/tadl-views.
 
 == Installation ==
 
-1. Install and activate [WP Site Versions](https://wordpress.tools.tadl.org/plugins/wp-site-versions).
-2. In Plugins > Add New Plugin > Upload Plugin, select the WP Views release ZIP and click Install Now.
-3. Activate WP Views, then open Views > Add New View.
+1. Install and activate [TADL Site Versions](https://wordpress.tools.tadl.org/plugins/tadl-site-versions).
+2. In Plugins > Add New Plugin > Upload Plugin, select the TADL Views release ZIP and click Install Now.
+3. Activate TADL Views, then open Views > Add New View.
 4. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
 
 == Changelog ==
+
+= 0.6.5 =
+* Rename the plugin to TADL Views and package it as `tadl-views`.
 
 = 0.6.4 =
 * Verified compatibility with WordPress 7.2.
 
 = 0.6.3 =
-* Require WordPress 6.5 and WP Site Versions.
+* Require WordPress 6.5 and TADL Site Versions.
 
 = 0.6.2 =
 * Preserve image alternative text, name item links clearly, and expose card lists to screen readers.
@@ -48,7 +51,7 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 * Vertically center original-proportion logos in each row of a logo-and-button grid. Buttons stay aligned when a label wraps.
 
 = 0.5.0 =
-* Choose where each view’s images link. WP EResources logos default to the resource’s Destination URL, including in existing views.
+* Choose where each view’s images link. TADL EResources logos default to the resource’s Destination URL, including in existing views.
 
 = 0.4.1 =
 * Align the bottom edges of buttons that finish a grid card. Each row follows its tallest card, so logos can keep their original proportions.

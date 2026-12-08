@@ -65,7 +65,7 @@ function register_source_post_type() {
 
 function add_source_box( $post ) {
 	add_meta_box( 'tadl-view-source-settings', __( 'Source settings', 'wp-views' ), __NAMESPACE__ . '\\render_source_box', $post->post_type );
-	$plugin_file = dirname( __DIR__ ) . '/wp-views.php';
+	$plugin_file = dirname( __DIR__ ) . '/tadl-views.php';
 	wp_enqueue_style( 'tadl-views-field-editor', plugins_url( 'assets/field-editor.css', $plugin_file ), array(), WP_VIEWS_VERSION );
 	wp_enqueue_script(
 		'tadl-view-source-editor',

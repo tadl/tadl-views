@@ -1,8 +1,8 @@
-# WP Views
+# TADL Views
 
-WP Views builds reusable WordPress lists and grids from public posts, pages and custom post types, RSS or Atom feeds, JSON APIs, and explicitly registered database tables or SQL views. Editors publish a view and embed it anywhere with its shortcode. Administrators manage feed and API sources under **Views → Sources**.
+TADL Views builds reusable WordPress lists and grids from public posts, pages and custom post types, RSS or Atom feeds, JSON APIs, and explicitly registered database tables or SQL views. Editors publish a view and embed it anywhere with its shortcode. Administrators manage feed and API sources under **Views → Sources**.
 
-The user guide shows how to build a blog listing, format event dates, and make a featured-resource grid with a button to each provider. [User guide](https://github.com/tadl/wp-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/wp-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/wp-views)
+The user guide shows how to build a blog listing, format event dates, and make a featured-resource grid with a button to each provider. [User guide](https://github.com/tadl/tadl-views/blob/main/USAGE.md) · [Features](https://github.com/tadl/tadl-views/blob/main/FEATURES.md) · [Release downloads](https://wordpress.tools.tadl.org/plugins/tadl-views)
 
 ## Public WordPress fields
 
@@ -26,7 +26,7 @@ Select public, scalar values suitable for anonymous visitors. The plugin exclude
 
 ## Database sources
 
-Use the `tadl_views_database_sources` filter in a site plugin to register a table or SQL view. WP Views reads the rows your source exposes, so apply publication and visibility rules in the SQL view itself. For example, a public-programs view can select only published programs and omit staff contact information. The source label becomes the choice editors see in the view builder.
+Use the `tadl_views_database_sources` filter in a site plugin to register a table or SQL view. TADL Views reads the rows your source exposes, so apply publication and visibility rules in the SQL view itself. For example, a public-programs view can select only published programs and omit staff contact information. The source label becomes the choice editors see in the view builder.
 
 ```php
 add_filter(
@@ -65,7 +65,7 @@ The default connection is the site's WordPress database. For a separate database
 
 ## Development
 
-WP Views requires WordPress 6.5 or newer and PHP 8.1 or newer. RSS and Atom sources use the PHP SimpleXML extension. Install and activate WP Site Versions before activating the candidate ZIP on a local test site. The native query check also exercises The Events Calendar when it is active. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+TADL Views requires WordPress 6.5 or newer and PHP 8.1 or newer. RSS and Atom sources use the PHP SimpleXML extension. Install and activate TADL Site Versions before activating the candidate ZIP on a local test site. The native query check also exercises The Events Calendar when it is active. [TADL Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
 
 ```sh
 php tests/native.php /path/to/wordpress/wp-load.php

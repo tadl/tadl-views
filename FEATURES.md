@@ -1,4 +1,4 @@
-# WP Views features
+# TADL Views features
 
 - **Reuse a view across pages.** Build a list or grid once, then paste its shortcode into any Shortcode block or Classic Editor page. Updates to the published view apply wherever it is embedded.
 - **Choose and arrange fields.** Build each card from a title, image, excerpt, full WordPress body, byline, dates, taxonomy terms, and public custom fields. Center the body text, add labels, and rearrange fields in your preferred reading order.
@@ -9,4 +9,4 @@
 - **Bring in outside content.** Administrators can publish RSS, Atom and JSON sources. Map extra values in a JSON response or explicitly registered database source to make them available in the same field picker.
 - **Control the presentation.** Choose a list or a responsive grid with one to six columns. Set an item limit to control how many cards fill the rows, then preview the result in the editor.
 
-[Read the WP Views user guide](https://wordpress.tools.tadl.org/plugins/wp-views)
+[Read the TADL Views user guide](https://wordpress.tools.tadl.org/plugins/tadl-views)

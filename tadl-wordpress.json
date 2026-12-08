@@ -1,5 +1,5 @@
 {
   "kind": "plugin",
-  "slug": "wp-views",
-  "package_paths": ["wp-views.php", "includes/", "assets/", "readme.txt", "README.md"]
+  "slug": "tadl-views",
+  "package_paths": ["tadl-views.php", "includes/", "assets/", "readme.txt", "README.md"]
 }

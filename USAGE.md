@@ -1,12 +1,12 @@
-# WP Views user guide
+# TADL Views user guide
 
 A view is a saved list or grid you can place on more than one page. Each view has its own source, settings and shortcode. You might build an alphabetical resource directory, a grid of staff picks for a particular audience, or a list of articles from another site's feed. Edit a view once to change it everywhere it appears.
 
-## Install WP Views
+## Install TADL Views
 
-Install and activate WP Site Versions before installing or updating WP Views. [WP Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/wp-site-versions)
+Install and activate TADL Site Versions before installing or updating TADL Views. [TADL Site Versions catalog page](https://wordpress.tools.tadl.org/plugins/tadl-site-versions)
 
-Download the release ZIP from the [WP Views catalog page](https://wordpress.tools.tadl.org/plugins/wp-views). In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP, select **Install Now**, then **Activate Plugin**.
+Download the release ZIP from the [TADL Views catalog page](https://wordpress.tools.tadl.org/plugins/tadl-views). In WordPress, open **Plugins → Add New Plugin → Upload Plugin**, choose the ZIP, select **Install Now**, then **Activate Plugin**.
 
 ## Create and embed a view
 
@@ -25,14 +25,14 @@ Choose a date format on the date field and enter an optional label on any field,
 
 ## Build a Featured Resources grid with provider buttons
 
-1. With WP EResources active, open **Resources → Add Resource**. Enter the title, choose a featured image for the logo, and enter the provider address in **Destination URL**. Publish each resource you want to feature.
+1. With TADL EResources active, open **Resources → Add Resource**. Enter the title, choose a featured image for the logo, and enter the provider address in **Destination URL**. Publish each resource you want to feature.
 2. Under **Views → Add New View**, choose **WordPress content → Resources** and **Grid**. Choose **Hand-picked items** to arrange a curated set, or let the view list matching resources automatically.
 3. In **Fields**, keep **Featured image** and **Destination URL** in that order. Remove **Title** if you want just a logo and a button. Under **Image display**, choose **Original proportions**. The grid centers the logos vertically within each row and lines up the bottom edges of the buttons, even when a button label wraps.
-4. On **Destination URL**, choose **Format → Button** and **Button alignment → Center**. With WP EResources 0.2.0 or later, select **Use for link text → Resource link text**. On each resource you can enter its own **Link text**, such as `Available in library only`. If you leave it blank, the view uses the resource title. Choose **Item title** to always use the resource name, or **Custom text** to give every button the same caption.
+4. On **Destination URL**, choose **Format → Button** and **Button alignment → Center**. With TADL EResources 0.2.0 or later, select **Use for link text → Resource link text**. On each resource you can enter its own **Link text**, such as `Available in library only`. If you leave it blank, the view uses the resource title. Choose **Item title** to always use the resource name, or **Custom text** to give every button the same caption.
 5. Set **Button width → Full width** for a button that spans the card. Under **Button appearance → Custom**, choose background and text colors. Set the font size, line height, padding, border width and corner radius in pixels. A border width of `0` removes the border, and a corner radius of `0` gives the button square corners. Open **Hover appearance** to choose a different background or opacity when a visitor points at the button.
-6. Open **Featured image → Image links to**. The default for WP EResources is **Destination URL**, so the logo and the button open the same provider, even when the card also shows the resource title. Choose **Resource page** to link the logo to the library’s description, or **No link** to leave it unlinked. Preview and publish. If a resource’s destination is empty, its logo still displays.
+6. Open **Featured image → Image links to**. The default for TADL EResources is **Destination URL**, so the logo and the button open the same provider, even when the card also shows the resource title. Choose **Resource page** to link the logo to the library’s description, or **No link** to leave it unlinked. Preview and publish. If a resource’s destination is empty, its logo still displays.
 
-Add **Excerpt** between the image and button for a short description, or use **Body** for the full description. [WP EResources guide](https://github.com/tadl/wp-eresources/blob/main/USAGE.md)
+Add **Excerpt** between the image and button for a short description, or use **Body** for the full description. [TADL EResources guide](https://github.com/tadl/tadl-eresources/blob/main/USAGE.md)
 
 ## Show the full body on a card
 
@@ -44,7 +44,7 @@ Body keeps formatting such as paragraphs, links and lists. It omits Query Loop b
 
 Add alternative text in the Media Library for informative featured images. If you use the first image in the body as a fallback, add its alternative text in the post. For JSON and database sources, map the image description. For feeds that supply only an image URL, use informative images only when the surrounding content provides the same information.
 
-Use link captions that describe where a visitor will go. WP Views includes the item title in the accessible name when a native link or button uses a different caption. In custom buttons, the preview uses a readable text color when the configured colors have insufficient contrast and keeps an unsafe hover fade opaque.
+Use link captions that describe where a visitor will go. TADL Views includes the item title in the accessible name when a native link or button uses a different caption. In custom buttons, the preview uses a readable text color when the configured colors have insufficient contrast and keeps an unsafe hover fade opaque.
 
 Check the published page with your theme in place. Tab through the links, confirm the focus indicator stays visible, and enlarge the page to check that the cards still fit. Include any Body content and Shortcodes Ultimate buttons in this check.
 
@@ -71,13 +71,13 @@ To arrange an existing WordPress view, first set **Items to show** to include th
 
 For WordPress content, **Filter by field** lets you combine a field condition with your taxonomy choice. For example, choose an available audience field, **Equals**, and the stored value `adult`. For date fields stored as `YYYY-MM-DD`, choose **Today or later (site time)**. **Now or later (site time)** works with local date-times stored as `YYYY-MM-DD HH:MM:SS`.
 
-To sort by a field, choose **Field as text or ISO date** or **Field as number**, then select the **Sort field**. Add as many available custom fields as you need up to the view’s limit of 32 fields. Each field has its own label and format. If a public field is missing, your site's developer can make it available. [Developer examples](https://github.com/tadl/wp-views#public-wordpress-fields)
+To sort by a field, choose **Field as text or ISO date** or **Field as number**, then select the **Sort field**. Add as many available custom fields as you need up to the view’s limit of 32 fields. Each field has its own label and format. If a public field is missing, your site's developer can make it available. [Developer examples](https://github.com/tadl/tadl-views#public-wordpress-fields)
 
 Leave the label empty to display just the value. For an ISO date or date-time, **Format** offers the site's standard formats and a **Custom** option. Enter a WordPress format such as `l, M jS, g:ia`. **Date-only format** lets you choose how all-day events and values without a time appear. [WordPress date and time formats](https://wordpress.org/documentation/article/customize-date-and-time-format/)
 
 ## Use a feed, JSON API or database source
 
-An administrator can open **Views → Sources → Add Source**, name a source and enter its final public HTTPS address in **Endpoint URL**. Choose **RSS or Atom feed** for an RSS 2.0 or Atom feed. WP Views reads its standard fields automatically.
+An administrator can open **Views → Sources → Add Source**, name a source and enter its final public HTTPS address in **Endpoint URL**. Choose **RSS or Atom feed** for an RSS 2.0 or Atom feed. TADL Views reads its standard fields automatically.
 
 For **JSON API**, map the fields from one item in the response. For example, a programs feed might return this response.
 
@@ -89,8 +89,8 @@ Enter `events` in **List path**, `name` in **Title field** and `details.url` in 
 
 Under **Additional display fields**, give each extra value a short label and the JSON path to its value, such as `Audience` and `details.audience`. These labels appear in the view’s field picker. You can rename a label or update its path while keeping the same field in existing views.
 
-Publish the source, then select it by name in your view's **Source** menu. Developer-configured database sources appear in the same menu. Choose title or date order and the number of items. Remote data refreshes about every ten minutes and up to the first 250 feed or API items are considered. To limit results to a category or date range, choose an endpoint or database view that returns the intended records. [Database source example](https://github.com/tadl/wp-views#database-sources)
+Publish the source, then select it by name in your view's **Source** menu. Developer-configured database sources appear in the same menu. Choose title or date order and the number of items. Remote data refreshes about every ten minutes and up to the first 250 feed or API items are considered. To limit results to a category or date range, choose an endpoint or database view that returns the intended records. [Database source example](https://github.com/tadl/tadl-views#database-sources)
 
 ## Check for plugin updates
 
-Open **Dashboard → Updates → Check again**. When WP Views appears, select it and choose **Update Plugins**. For automatic updates, open **Plugins → Installed Plugins** and select **Enable auto-updates** beside WP Views.
+Open **Dashboard → Updates → Check again**. When TADL Views appears, select it and choose **Update Plugins**. For automatic updates, open **Plugins → Installed Plugins** and select **Enable auto-updates** beside TADL Views.

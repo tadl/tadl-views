@@ -2,7 +2,7 @@
 /**
  * Check native content queries against a disposable WordPress installation.
  *
- * Install and activate the candidate WP Views ZIP first. If The Events Calendar
+ * Install and activate the candidate TADL Views ZIP first. If The Events Calendar
  * is active this exercises its event API and query hooks too.
  * Run: php tests/native.php /path/to/wordpress/wp-load.php
  *
@@ -52,8 +52,8 @@ function term_suggestion_response( $request ) {
 	}
 }
 
-expect( function_exists( 'TADL\\Views\\native_items' ), 'Activate the WP Views ZIP on the test installation.' );
-require_once WP_PLUGIN_DIR . '/wp-views/includes/editor.php';
+expect( function_exists( 'TADL\\Views\\native_items' ), 'Activate the TADL Views ZIP on the test installation.' );
+require_once WP_PLUGIN_DIR . '/tadl-views/includes/editor.php';
 $prefix   = 'wpviews-' . bin2hex( random_bytes( 4 ) );
 $post_ids = array();
 $term_ids = array();
