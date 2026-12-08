@@ -28,7 +28,7 @@ Choose a date format on the date field and enter an optional label on any field,
 1. With TADL EResources active, open **Resources → Add Resource**. Enter the title, choose a featured image for the logo, and enter the provider address in **Destination URL**. Publish each resource you want to feature.
 2. Under **Views → Add New View**, choose **WordPress content → Resources** and **Grid**. Choose **Hand-picked items** to arrange a curated set, or let the view list matching resources automatically.
 3. In **Fields**, keep **Featured image** and **Destination URL** in that order. Remove **Title** if you want just a logo and a button. Under **Image display**, choose **Original proportions**. The grid centers the logos vertically within each row and lines up the bottom edges of the buttons, even when a button label wraps.
-4. On **Destination URL**, choose **Format → Button** and **Button alignment → Center**. With TADL EResources 0.2.0 or later, select **Use for link text → Resource link text**. On each resource you can enter its own **Link text**, such as `Available in library only`. If you leave it blank, the view uses the resource title. Choose **Item title** to always use the resource name, or **Custom text** to give every button the same caption.
+4. On **Destination URL**, choose **Format → Button** and **Button alignment → Center**. With TADL EResources 0.2.0 or later, select **Use for link text → Resource link text**. On each resource you can enter its own **Link text**, such as `Open the archive`. If you leave it blank, the view uses the resource title. Choose **Item title** to always use the resource name, or **Custom text** to give every button the same caption.
 5. Set **Button width → Full width** for a button that spans the card. Under **Button appearance → Custom**, choose background and text colors. Set the font size, line height, padding, border width and corner radius in pixels. A border width of `0` removes the border, and a corner radius of `0` gives the button square corners. Open **Hover appearance** to choose a different background or opacity when a visitor points at the button.
 6. Open **Featured image → Image links to**. The default for TADL EResources is **Destination URL**, so the logo and the button open the same provider, even when the card also shows the resource title. Choose **Resource page** to link the logo to the library’s description, or **No link** to leave it unlinked. Preview and publish. If a resource’s destination is empty, its logo still displays.
 
@@ -46,8 +46,7 @@ Add alternative text in the Media Library for informative featured images. If yo
 
 Use link captions that describe where a visitor will go. TADL Views includes the item title in the accessible name when a native link or button uses a different caption. In custom buttons, the preview uses a readable text color when the configured colors have insufficient contrast and keeps an unsafe hover fade opaque.
 
-Check the published page with your theme in place. Tab through the links, confirm the focus indicator stays visible, and enlarge the page to check that the cards still fit. Include any Body content and Shortcodes Ultimate buttons in this check.
-
+Check the published page with your theme in place. Tab through the links, confirm the focus indicator stays visible, and enlarge the page to check that the cards still fit.
 
 ## Show the next three featured events
 
@@ -65,7 +64,6 @@ To arrange an existing WordPress view, first set **Items to show** to include th
 1. Choose **WordPress content → Pages**, then **Content selection → Hand-picked items**. Paste page IDs into **Selected IDs** in the order visitors should see them, or use **Find by title** and **Add to selection**. To change the sequence, select an item under **Display order** and use **Move up** or **Move down**.
 2. Leave **Selection limit** set to **All selected items** to show every eligible page in your selection of up to 250 items. To cap the grid, choose **Limit the number of items** and set **Items to show**. Both settings respect publication status and the view’s filters. A missing or unpublished page does not use up a slot.
 3. Choose **Grid** and add **Featured image**. For Pages, **Image links to** defaults to **Item link when title is hidden**. Choose **Item page** to link the image even when the title is visible. **Image display → Original proportions** keeps a logo’s shape. Enable the image fallback to use the first image in the page content when there is no featured image.
-4. If the pages already store Shortcodes Ultimate buttons in the `shortcode` field, add **Shortcode button (shortcode)** below the image. Keep Shortcodes Ultimate active for those existing buttons. For new directories, use the provider-button recipe above.
 
 ## Filter and display custom fields
 
