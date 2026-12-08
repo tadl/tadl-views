@@ -1,12 +1,13 @@
-# TADL Views features
+Keep featured resources, upcoming programs, and recent news current across your WordPress site.
 
-- **Reuse a view across pages.** Build a list or grid once, then paste its shortcode into any Shortcode block or Classic Editor page. Updates to the published view apply wherever it is embedded.
-- **Choose and arrange fields.** Build each card from a title, image, excerpt, full WordPress body, byline, dates, taxonomy terms, and public custom fields. Center the body text, add labels, and rearrange fields in your preferred reading order.
-- **Build provider buttons.** Turn the resource’s destination URL or another public web link into a button. Use the theme’s appearance or set the button’s colors, border, type and spacing. Center the button beneath a logo or stretch it across the card.
-- **List WordPress content.** Choose posts, pages or another public content type. Combine a taxonomy term with a public custom-field condition and sort the results.
-- **Format event dates.** Set the date and time format independently for each date field and give all-day events their own date format.
-- **Curate resource cards.** Start with the view’s current results or pick individual entries by title. Move entries into reading order and keep artwork at its original proportions. Choose whether the logo opens the provider, opens the library’s resource page, or displays without a link.
-- **Bring in outside content.** Administrators can publish RSS, Atom and JSON sources. Map extra values in a JSON response or explicitly registered database source to make them available in the same field picker.
-- **Control the presentation.** Choose a list or a responsive grid with one to six columns. Set an item limit to control how many cards fill the rows, then preview the result in the editor.
+## Update a listing in one place
 
-[Read the TADL Views user guide](https://wordpress.tools.tadl.org/plugins/tadl-views)
+Publish a view once and reuse it across pages. Filter public WordPress content by category, tag, or an available custom field, or hand-pick and arrange the items for a featured display.
+
+## Give each card the details readers need
+
+Choose the reading order for logos, titles, excerpts, formatted WordPress descriptions, and links. Turn a provider link into a button and preview the display before you publish. With The Events Calendar, show upcoming events and use a date-only label for all-day programs.
+
+## Bring in content maintained elsewhere
+
+Administrators can make RSS, Atom, and JSON API sources available to editors. A developer can also register a database table or SQL view with information intended for public display. Use those sources to show a partner’s news feed or a program list your library maintains in another system.
