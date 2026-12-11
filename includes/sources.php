@@ -221,12 +221,108 @@ function feed_items( $body ) {
 	return $rows;
 }
 
-function remote_items( $config ) {
-	$key    = 'tadl_views_v1_' . md5( wp_json_encode( $config ) );
-	$cached = get_transient( $key );
-	if ( false !== $cached ) {
-		return $cached;
+const REFRESH_HOOK = 'tadl_views_refresh_source';
+
+function register_source_refresh( $plugin_file ) {
+	add_action( REFRESH_HOOK, __NAMESPACE__ . '\\refresh_source' );
+	register_deactivation_hook( $plugin_file, static function () {
+		wp_unschedule_hook( REFRESH_HOOK );
+	} );
+	foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+		add_action( $hook, static function ( $meta_id, $id, $key ) {
+			if ( '_tadl_view_source' === $key ) {
+				forget_source( $id );
+			}
+		}, 10, 3 );
 	}
+	add_action( 'save_post_tadl_view_source', static function ( $id, $post ) {
+		if ( 'publish' !== $post->post_status || '' !== $post->post_password ) {
+			forget_source( $id );
+		}
+	}, 10, 2 );
+}
+
+function forget_source( $id ) {
+	delete_transient( 'tadl_views_data_' . $id );
+	wp_clear_scheduled_hook( REFRESH_HOOK, array( (int) $id ) );
+}
+
+function source_snapshot( $id, $config ) {
+	$data = get_transient( 'tadl_views_data_' . $id );
+	return ( $data['hash'] ?? '' ) === md5( wp_json_encode( $config ) ) && ( $data['expires'] ?? 0 ) > time() ? $data : null;
+}
+
+function remote_items( $id, $config ) {
+	$data = source_snapshot( $id, $config );
+	if ( ! $data ) {
+		return refresh_source( $id );
+	}
+	if ( $data['refresh'] <= time() && ! wp_next_scheduled( REFRESH_HOOK, array( $id ) ) ) {
+		wp_schedule_single_event( time(), REFRESH_HOOK, array( $id ) );
+	}
+	return $data['items'];
+}
+
+/** Only the owner may release the lock. A crashed worker's lock expires after one minute. */
+function claim_refresh( $id ) {
+	global $wpdb;
+	$table = $wpdb->options;
+	$name  = 'tadl_views_lock_' . $id;
+	$token = ( time() + MINUTE_IN_SECONDS ) . ':' . wp_generate_uuid4();
+	$added = $wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (option_name, option_value, autoload) VALUES (%s, %s, %s)', $table, $name, $token, 'no' ) );
+	if ( 1 !== $added ) {
+		$old = $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $table, $name ) );
+		if ( ! is_string( $old ) || (int) $old > time() ||
+			1 !== $wpdb->update( $table, array( 'option_value' => $token ), array( 'option_name' => $name, 'option_value' => $old ) ) ) {
+			return null;
+		}
+	}
+	return static function () use ( $wpdb, $table, $name, $token ) {
+		$wpdb->delete( $table, array( 'option_name' => $name, 'option_value' => $token ) );
+	};
+}
+
+/** First load, background refresh and explicit administrator refresh all share one lock. */
+function refresh_source( $id, $force = false ) {
+	$config = remote_source_config( $id );
+	if ( ! $config ) {
+		return new \WP_Error( 'wp_views_missing_source', __( 'The selected source is unavailable.', 'wp-views' ) );
+	}
+	$release = claim_refresh( $id );
+	if ( ! $release ) {
+		return source_snapshot( $id, $config )['items'] ?? new \WP_Error( 'wp_views_busy', __( 'The source is refreshing.', 'wp-views' ) );
+	}
+	try {
+		$data = source_snapshot( $id, $config );
+		if ( ! $force && $data && $data['refresh'] > time() ) {
+			return $data['items'];
+		}
+		$result = fetch_remote_items( $config );
+		if ( remote_source_config( $id ) !== $config ) {
+			return new \WP_Error( 'wp_views_changed', __( 'The selected source has changed.', 'wp-views' ) );
+		}
+		$now     = time();
+		$failed  = is_wp_error( $result );
+		$refresh = $now + ( $failed ? 1 : 10 ) * MINUTE_IN_SECONDS;
+		$expires = $failed ? $refresh : $now + HOUR_IN_SECONDS;
+		if ( $failed && $data && ! is_wp_error( $data['items'] ) && $data['expires'] > $now ) {
+			$expires = $data['expires'];
+			$result  = $data['items'];
+		}
+		$record = array(
+			'hash'    => md5( wp_json_encode( $config ) ),
+			'items'   => $result,
+			'refresh' => $refresh,
+			'expires' => $expires,
+		);
+		set_transient( 'tadl_views_data_' . $id, $record, $expires - $now );
+		return $result;
+	} finally {
+		$release();
+	}
+}
+
+function fetch_remote_items( $config ) {
 	$response = wp_safe_remote_get(
 		$config['url'],
 		array(
@@ -245,7 +341,6 @@ function remote_items( $config ) {
 			$result = 'feed' === $config['kind'] ? feed_items( $body ) : json_items( $body, $config );
 		}
 	}
-	set_transient( $key, $result, is_wp_error( $result ) ? MINUTE_IN_SECONDS : 10 * MINUTE_IN_SECONDS );
 	return $result;
 }
 
@@ -257,7 +352,7 @@ function external_items( $source_key, $limit, $orderby, $order ) {
 	if ( ! $config ) {
 		return new \WP_Error( 'wp_views_missing_source', __( 'The selected source is unavailable.', 'wp-views' ) );
 	}
-	$items = remote_items( $config );
+	$items = remote_items( (int) $match[1], $config );
 	if ( is_wp_error( $items ) ) {
 		return $items;
 	}

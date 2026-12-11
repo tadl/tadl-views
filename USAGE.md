@@ -89,6 +89,8 @@ Under **Additional display fields**, give each extra value a short label and the
 
 Publish the source, then select it by name in your view's **Source** menu. Developer-configured database sources appear in the same menu. Choose title or date order and the number of items. Remote data refreshes about every ten minutes and up to the first 250 feed or API items are considered. To limit results to a category or date range, choose an endpoint or database view that returns the intended records. [Database source example](https://github.com/tadl/tadl-views#database-sources)
 
+After the first request, visitors can see the previous results while WordPress refreshes them through WP-Cron. The plugin discards results after one hour, or immediately if you change the source settings or unpublish it. To request fresh data yourself, edit the published source, check **Refresh data now when updating this source** and click **Update**.
+
 ## Check for plugin updates
 
 Open **Dashboard → Updates → Check again**. When TADL Views appears, select it and choose **Update Plugins**. For automatic updates, open **Plugins → Installed Plugins** and select **Enable auto-updates** beside TADL Views.

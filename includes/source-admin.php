@@ -100,6 +100,9 @@ function render_source_box( $post ) {
 	);
 	wp_nonce_field( 'tadl_save_source_' . $post->ID, 'tadl_source_nonce' );
 	?>
+	<?php if ( 'publish' === $post->post_status ) : ?>
+		<p><label><input type="checkbox" name="tadl_refresh_source" value="1"> <?php esc_html_e( 'Refresh data now when updating this source', 'wp-views' ); ?></label></p>
+	<?php endif; ?>
 	<p>
 		<label for="tadl-source-kind"><strong><?php esc_html_e( 'Source type', 'wp-views' ); ?></strong></label><br>
 		<select id="tadl-source-kind" name="tadl_source[kind]">
@@ -204,6 +207,9 @@ function prepare_source_save() {
 		static function ( $saved_id ) use ( $post_id, $config ) {
 			if ( $post_id === $saved_id ) {
 				update_post_meta( $post_id, '_tadl_view_source', wp_slash( $config ) );
+				if ( '1' === ( $_POST['tadl_refresh_source'] ?? '' ) && remote_source_config( $post_id ) ) {
+					refresh_source( $post_id, true );
+				}
 			}
 		}
 	);

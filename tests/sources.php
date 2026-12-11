@@ -97,12 +97,23 @@ check( is_wp_error( \TADL\Views\feed_items( '<html/>' ) ), 'Report unsupported f
 check( '' === \TADL\Views\valid_endpoint( 'http://example.org/api' ) && '' === \TADL\Views\valid_endpoint( 'https://user@example.org/api' ), 'Only public HTTPS endpoint URLs can be configured.' );
 
 // Exercise WordPress HTTP and transient integration with a deterministic response.
-$calls   = 0;
-$respond = static function ( $pre, $args, $url ) use ( &$calls, $config, $body ) {
+$id     = wp_insert_post( array( 'post_title' => 'Refresh fixture', 'post_type' => 'tadl_view_source', 'post_status' => 'publish' ) );
+update_post_meta( $id, '_tadl_view_source', $config );
+$key    = 'tadl_views_data_' . $id;
+$hook   = \TADL\Views\REFRESH_HOOK;
+$calls  = 0;
+$failed = false;
+$respond = static function ( $pre, $args, $url ) use ( &$calls, &$failed, $config, &$body, $id ) {
 	if ( $config['url'] !== $url ) {
 		return $pre;
 	}
 	++$calls;
+	if ( 1 === $calls ) {
+		check( is_wp_error( \TADL\Views\remote_items( $id, $config ) ) && 1 === $calls, 'A concurrent cold reader cannot start another fetch.' );
+	}
+	if ( $failed ) {
+		return new \WP_Error( 'timeout', 'Synthetic timeout.' );
+	}
 	check( true === $args['reject_unsafe_urls'] && 0 === $args['redirection'], 'Use the safe WordPress transport and final endpoint.' );
 	return array(
 		'body'     => $body,
@@ -111,10 +122,35 @@ $respond = static function ( $pre, $args, $url ) use ( &$calls, $config, $body )
 };
 add_filter( 'pre_http_request', $respond, 10, 3 );
 try {
-	check( \TADL\Views\remote_items( $config ) === $rows, 'Parse API response through the HTTP client.' );
-	check( \TADL\Views\remote_items( $config ) === $rows && 1 === $calls, 'Reuse a previously fetched response.' );
+	check( \TADL\Views\remote_items( $id, $config ) === $rows, 'Parse API response through the HTTP client.' );
+	check( \TADL\Views\remote_items( $id, $config ) === $rows && 1 === $calls, 'Reuse a previously fetched response.' );
+	$cached = get_transient( $key );
+	$cached['refresh'] = time() - 1;
+	set_transient( $key, $cached, HOUR_IN_SECONDS );
+	$failed = true;
+	check( \TADL\Views\remote_items( $id, $config ) === $rows && \TADL\Views\remote_items( $id, $config ) === $rows && 1 === $calls, 'Stale reads must not wait for the network.' );
+	check( 1 === wp_clear_scheduled_hook( $hook, array( $id ) ), 'Only one background refresh should be pending.' );
+	do_action( $hook, $id );
+	$retry = get_transient( $key );
+	check( 2 === $calls && $retry['items'] === $rows && $retry['expires'] === $cached['expires'], 'Keep good data on failure without extending the stale window.' );
+	do_action( $hook, $id );
+	check( 2 === $calls, 'Respect the retry delay.' );
+	$failed = false;
+	$body   = '{"data":{"records":[{"name":"Recovered"}]}}';
+	check( 'Recovered' === \TADL\Views\refresh_source( $id, true )[0]['title'] && 3 === $calls, 'Manual refresh recovers immediately.' );
+	$cached['expires'] = time() - 1;
+	set_transient( $key, $cached, MINUTE_IN_SECONDS );
+	$failed = true;
+	check( is_wp_error( \TADL\Views\remote_items( $id, $config ) ) && 4 === $calls, 'Do not extend expired results after failure.' );
+	update_post_meta( $id, '_tadl_view_source', $parsed );
+	check( false === get_transient( $key ), 'Changing source mappings invalidates data.' );
+	wp_schedule_single_event( time(), $hook, array( $id ) );
+	wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
+	do_action( $hook, $id );
+	check( ! wp_next_scheduled( $hook, array( $id ) ) && 4 === $calls, 'Unpublishing cancels work and a delayed job cannot request the old source.' );
 } finally {
 	remove_filter( 'pre_http_request', $respond, 10 );
-	delete_transient( 'tadl_views_v1_' . md5( wp_json_encode( $config ) ) );
+	wp_delete_post( $id, true );
+	delete_transient( $key );
 }
 echo "JSON mapping, RSS and Atom, public endpoint validation, fetch and caching passed.\n";
