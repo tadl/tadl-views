@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TADL Views
  * Description:       Build reusable lists and grids from WordPress content, feeds, JSON APIs and database views.
- * Version:           0.6.6
+ * Version:           0.6.7
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Requires Plugins:  tadl-site-versions
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 
 ( require __DIR__ . '/includes/tadl-plugin-updates.php' )( __FILE__ );
 
-define( 'WP_VIEWS_VERSION', '0.6.6' );
+define( 'WP_VIEWS_VERSION', '0.6.7' );
 require_once __DIR__ . '/includes/database.php';
 require_once __DIR__ . '/includes/sources.php';
 require_once __DIR__ . '/includes/source-admin.php';

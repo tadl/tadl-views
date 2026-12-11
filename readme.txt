@@ -3,7 +3,7 @@ Tags: content views, custom post types, events, RSS, JSON
 Requires at least: 6.5
 Requires PHP: 8.1
 Tested up to: 7.2
-Stable tag: 0.6.6
+Stable tag: 0.6.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,9 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 4. Publish your view and paste its shortcode into a Shortcode block or the Classic Editor.
 
 == Changelog ==
+
+= 0.6.7 =
+* Remove the Events Calendar Pro category checklist workaround from TADL Views.
 
 = 0.6.6 =
 * Include the first eligible occurrence of recurring Events Calendar Pro events in upcoming views, with the matching date and link.
