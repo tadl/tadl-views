@@ -55,7 +55,7 @@ Check the published page with your theme in place. Tab through the links, confir
 3. Set **Order by** to **Field as text or ISO date**, **Sort field** to **Event start date**, and **Order** to **Ascending**. Set **Items to show** to `3` and choose **Grid**.
 4. Arrange **Featured image**, **Title**, and **Event start date** in **Fields**. On the start date, leave the label empty and select **Format → Weekday, date and time** for a line such as `Tuesday, Dec 1st, 10:30am`. All-day events show the date alone. Choose **Preview changes** to check the result before saving.
 
-The view shows one card per event post. For a recurring series in Events Calendar Pro, the filter uses the start date on the event post. Later occurrences in the series do not qualify it separately.
+The view shows one card per event post. When you use **Today or later** or **Now or later** with an event start or end date, the view uses the first occurrence that passes the filter for recurring events in Events Calendar Pro. The card shows that occurrence’s date and links to it.
 
 ## Build a hand-picked resource grid
 

@@ -7,6 +7,8 @@
 
 namespace TADL\Views;
 
+use TEC\Events_Pro\Custom_Tables\V1\Models\Provisional_Post;
+
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/field-editor.php';
@@ -17,6 +19,7 @@ function register_editor( $assets, $version ) {
 	add_action( 'wp_ajax_tadl_views_terms', __NAMESPACE__ . '\\suggest_terms' );
 	add_action( 'wp_ajax_tadl_views_selection', __NAMESPACE__ . '\\search_selection' );
 	add_action( 'wp_ajax_tadl_views_preview', __NAMESPACE__ . '\\preview_changes' );
+	add_filter( 'wp_terms_checklist_args', __NAMESPACE__ . '\\restore_occurrence_category_checks', 20, 2 );
 	add_filter(
 		'manage_' . POST_TYPE . '_posts_columns',
 		static function ( $columns ) {
@@ -52,6 +55,46 @@ function register_editor( $assets, $version ) {
 			}
 		}
 	);
+}
+
+/**
+ * Recover saved category selections when the Classic Editor opens a recurring occurrence.
+ */
+function restore_occurrence_category_checks( $args, $post_id ) {
+	if ( ! is_array( $args ) || 'tribe_events_cat' !== ( $args['taxonomy'] ?? '' ) || is_array( $args['selected_cats'] ?? null ) ) {
+		return $args;
+	}
+
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || 'post' !== $screen->base || 'tribe_events' !== $screen->post_type || $screen->is_block_editor() ) {
+		return $args;
+	}
+	if ( ! function_exists( 'tribe' ) || ! tribe()->isBound( Provisional_Post::class ) ) {
+		return $args;
+	}
+
+	$provisional = tribe( Provisional_Post::class );
+	if ( ! $provisional->is_provisional_post_id( $post_id ) || ! is_callable( array( $provisional, 'get_occurrence_row' ) ) ) {
+		return $args;
+	}
+
+	$taxonomy = $args['taxonomy'];
+	$fields   = array( 'fields' => 'ids' );
+	if ( array() !== wp_get_object_terms( $post_id, $taxonomy, $fields ) ) {
+		return $args;
+	}
+
+	// WordPress 7.2 can overwrite Pro's enriched occurrence cache entry on the first post lookup.
+	// Resolve the recurring occurrence directly when the native taxonomy lookup found no terms.
+	$occurrence = $provisional->get_occurrence_row( (int) $post_id );
+	if ( $occurrence && $occurrence->has_recurrence && $occurrence->post_id > 0 ) {
+		$terms = wp_get_object_terms( $occurrence->post_id, $taxonomy, $fields );
+		if ( is_array( $terms ) && $terms ) {
+			$args['selected_cats'] = $terms;
+		}
+	}
+
+	return $args;
 }
 
 function add_editor_boxes() {

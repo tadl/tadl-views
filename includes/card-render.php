@@ -9,13 +9,18 @@ namespace TADL\Views;
 
 defined( 'ABSPATH' ) || exit;
 
+function card_meta_post( $item, $key ) {
+	return isset( $item['occurrence'] ) && isset( event_date_fields()[ $key ] ) ? $item['occurrence'] : $item['post'];
+}
+
 /** The caller has resolved the key against the current source's public field catalog. */
 function card_scalar( $item, $key ) {
 	if ( 'title' === $key ) {
 		return (string) $item['title'];
 	}
 	if ( str_starts_with( $key, 'meta:' ) && isset( $item['post'] ) ) {
-		$value = get_post_meta( $item['post']->ID, substr( $key, 5 ), true );
+		$meta_key = substr( $key, 5 );
+		$value    = get_post_meta( card_meta_post( $item, $meta_key )->ID, $meta_key, true );
 	} elseif ( str_starts_with( $key, 'source:' ) ) {
 		$value = $item['fields'][ substr( $key, 7 ) ] ?? '';
 	} else {
@@ -234,7 +239,8 @@ function card_field_html( $item, $row, $settings, $title, $show_title ) {
 	if ( $post && 'shortcode' === $row['format'] ) {
 		return field_button( $value );
 	}
-	return esc_html( format_card_value( $value, $row, $post, substr( $key, 5 ) ) );
+	$meta_key = substr( $key, 5 );
+	return esc_html( format_card_value( $value, $row, $post ? card_meta_post( $item, $meta_key ) : null, $meta_key ) );
 }
 
 function render_items( $items, $settings, $rows = null ) {

@@ -76,6 +76,8 @@ php tests/sources.php /path/to/wordpress/wp-load.php
 php tests/database.php /path/to/wordpress/wp-load.php
 ```
 
+With Events Calendar Pro active and recurring occurrences enabled, run `php tests/recurring.php /path/to/wordpress/wp-load.php` to check the dates, ordering, and links for recurring events.
+
 The catalog builds the installable ZIP from the paths in `tadl-wordpress.json`. Keep the plugin header, version constant and stable tag in sync when releasing a runtime change. [TADL WordPress packaging and testing guide](https://github.com/tadl/TADLWordpress/blob/main/AGENTS.md)
 
 [GNU General Public License v2.0 or later](https://www.gnu.org/licenses/gpl-2.0.html)

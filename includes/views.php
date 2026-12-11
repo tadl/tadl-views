@@ -10,6 +10,7 @@ namespace TADL\Views;
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/card-render.php';
+require_once __DIR__ . '/event-occurrences.php';
 
 const POST_TYPE = 'tadl_view';
 const META_KEY  = '_tadl_view_settings';
@@ -304,19 +305,25 @@ function native_items( $settings, $rows = null ) {
 	$keys                   = array_column( $rows, 'key' );
 	$settings['show_image'] = in_array( 'image', $keys, true );
 	$excerpt                = in_array( 'excerpt', $keys, true );
-	$query                  = new \WP_Query( $args );
+	$upcoming_events        = 'tribe_events' === $type && isset( $args['meta_query']['tadl_filter'] )
+		&& in_array( $settings['meta_compare'], array( 'today', 'now' ), true );
+	$posts                  = $upcoming_events ? upcoming_event_posts( $args ) : ( new \WP_Query( $args ) )->posts;
 	$items                  = array();
-	foreach ( $query->posts as $post ) {
+	foreach ( $posts as $post ) {
 		if ( $post->post_type !== $type || 'publish' !== $post->post_status || '' !== $post->post_password || ! is_post_publicly_viewable( $post ) ) {
 			continue;
 		}
-		$items[] = array(
+		$occurrence   = $upcoming_events ? event_occurrence( $post ) : null;
+		$event_url    = $occurrence ? tribe_get_event_link( $occurrence ) : '';
+		$display_post = $occurrence && isset( event_date_fields()[ $display ] ) ? $occurrence : $post;
+		$items[]      = array(
 			'post'        => $post,
+			'occurrence'  => $occurrence,
 			'title'       => trim( html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ),
-			'url'         => get_permalink( $post ),
+			'url'         => $event_url ?: get_permalink( $post ),
 			'excerpt'     => $excerpt ? get_the_excerpt( $post ) : '',
 			'field_label' => $page_button ? __( 'Button', 'wp-views' ) : ( $fields[ $display ] ?? '' ),
-			'field_value' => $page_button ? get_post_meta( $post->ID, 'shortcode', true ) : display_field_value( $post, $display, $settings ),
+			'field_value' => $page_button ? get_post_meta( $post->ID, 'shortcode', true ) : display_field_value( $display_post, $display, $settings ),
 		) + card_image( $post, $settings );
 	}
 	return $items;
