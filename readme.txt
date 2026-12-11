@@ -26,6 +26,7 @@ For the usage guide, features and release downloads, visit https://wordpress.too
 
 = 0.6.8 =
 * Refresh feeds and JSON sources in the background after the first fetch. Retain the last successful results for up to one hour and allow administrators to refresh when updating a source.
+* Share catalog update checks and verify downloaded ZIPs against the published SHA-256 checksum.
 
 = 0.6.7 =
 * Remove the Events Calendar Pro category checklist workaround from TADL Views.
